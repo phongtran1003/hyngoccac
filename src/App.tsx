@@ -1,0 +1,103 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Toaster } from 'sonner'
+import Providers from './app/Providers'
+import DashboardLayout from './components/layout/DashboardLayout'
+import { hasPermission } from './dashboard/permissions'
+import { getAccountAccessMessage } from './dashboard/access-state'
+import type { PermissionPage } from './dashboard/types'
+import { useAuth } from './dashboard/useAuth'
+import { isSupabaseConfigured } from './lib/supabase/client'
+import LoginPage from './pages/auth/LoginPage'
+import RegisterPage from './pages/auth/RegisterPage'
+import AccountAccessPage from './pages/auth/AccountAccessPage'
+import './dashboard/dashboard.css'
+
+const DashboardHome = lazy(() => import('./pages/dashboard/DashboardHome'))
+const MembersPage = lazy(() => import('./features/members/pages/MembersPage'))
+const ArtistsPage = lazy(() => import('./features/artists/pages/ArtistsPage'))
+const ProjectsPage = lazy(() => import('./features/projects/pages/ProjectsPage'))
+const SettingsPage = lazy(() => import('./features/settings/pages/SettingsPage'))
+const RolesPage = lazy(() => import('./features/roles/pages/RolesPage'))
+const AccountApprovalsPage = lazy(() => import('./features/accounts/pages/AccountApprovalsPage'))
+
+function PageLoading() {
+  return <div className="page-loading"><span className="spinner" />Loading this workspace page…</div>
+}
+
+function RequireAuth() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return <main className="auth-restoring"><span className="spinner" />Restoring your Hy Ngọc Các session…</main>
+  }
+  if (!user) return <Navigate to="/login" replace />
+  if (getAccountAccessMessage(user)) return <Navigate to="/account-status" replace />
+  return <Outlet />
+}
+
+function RequirePagePermission({ page, children }: { page: PermissionPage; children: ReactNode }) {
+  const { user } = useAuth()
+  return user && hasPermission(user, page, 'view')
+    ? children
+    : <div className="dashboard-page"><h1>Access restricted</h1><p>Your role does not have permission to view this page.</p></div>
+}
+
+function RequireRoleAdmin({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return user?.isAdmin && isSupabaseConfigured()
+    ? children
+    : <div className="dashboard-page"><h1>Access restricted</h1><p>Role management requires a configured Supabase administrator account.</p></div>
+}
+
+function RequireApprovalManager({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return user && (user.role === 'admin' || user.role === 'qtv') && isSupabaseConfigured()
+    ? children
+    : <div className="dashboard-page"><h1>Access restricted</h1><p>Only an Admin or QTV can review account registrations.</p></div>
+}
+
+function AuthCallbackRedirect() {
+  const { user, loading } = useAuth()
+  if (loading) return <main className="auth-restoring"><span className="spinner" />Verifying your email…</main>
+  return user ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
+}
+
+function AppRoutes() {
+  return (
+    <>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/auth/callback" element={<AuthCallbackRedirect />} />
+        <Route path="/account-status" element={<AccountAccessPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<RequirePagePermission page="dashboard"><Suspense fallback={<PageLoading />}><DashboardHome /></Suspense></RequirePagePermission>} />
+            <Route path="projects" element={<RequirePagePermission page="projects"><Suspense fallback={<PageLoading />}><ProjectsPage /></Suspense></RequirePagePermission>} />
+            <Route path="members" element={<RequirePagePermission page="members"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></RequirePagePermission>} />
+            <Route path="artists" element={<RequirePagePermission page="members"><Suspense fallback={<PageLoading />}><ArtistsPage /></Suspense></RequirePagePermission>} />
+            <Route path="settings" element={<RequirePagePermission page="settings"><Suspense fallback={<PageLoading />}><SettingsPage /></Suspense></RequirePagePermission>} />
+            <Route path="roles" element={<RequireRoleAdmin><Suspense fallback={<PageLoading />}><RolesPage /></Suspense></RequireRoleAdmin>} />
+            <Route path="approvals" element={<RequireApprovalManager><Suspense fallback={<PageLoading />}><AccountApprovalsPage /></Suspense></RequireApprovalManager>} />
+          </Route>
+        </Route>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+      <Toaster position="top-center" richColors />
+    </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Providers>
+        <AppRoutes />
+      </Providers>
+    </BrowserRouter>
+  )
+}
+
+export default App
