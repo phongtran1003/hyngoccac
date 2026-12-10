@@ -71,4 +71,9 @@ describe('account approval service', () => {
       'Could not find the function in the schema cache. (PGRST202) Searched for public.list_pending_account_approvals. Hint: Reload the schema cache.',
     )
   })
+
+  it('uses the action-specific fallback when an error has no message', () => {
+    expect(getAccountApprovalErrorMessage({}, 'Could not approve this account.'))
+      .toBe('Could not approve this account.')
+  })
 })

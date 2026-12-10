@@ -43,11 +43,16 @@ function AccountApprovalsPage() {
   const approvals = approvalsQuery.data ?? []
 
   const approve = async (member: PendingAccountApproval) => {
+    if (!member.emailVerified) {
+      toast.error('This member must verify their email before approval.')
+      return
+    }
+
     try {
       await approveMutation.mutateAsync(member.id)
       toast.success(`${member.stageName}’s account was approved.`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not approve this account.')
+      toast.error(getAccountApprovalErrorMessage(error, 'Could not approve this account.'))
     }
   }
 
@@ -59,7 +64,7 @@ function AccountApprovalsPage() {
       setRejecting(null)
       setReason('')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not reject this account.')
+      toast.error(getAccountApprovalErrorMessage(error, 'Could not reject this account.'))
     }
   }
 
@@ -121,8 +126,14 @@ function AccountApprovalsPage() {
                         <button
                           className="icon-button"
                           aria-label={`Approve ${member.stageName}`}
-                          title={member.emailVerified ? 'Approve account' : 'Email verification required'}
-                          disabled={!member.emailVerified || approveMutation.isPending || rejectMutation.isPending}
+                          title={
+                            approveMutation.isPending
+                              ? 'Approving account…'
+                              : member.emailVerified
+                                ? 'Approve account'
+                                : 'Email verification required'
+                          }
+                          disabled={approveMutation.isPending || rejectMutation.isPending}
                           onClick={() => void approve(member)}
                         >
                           <Check size={16} />

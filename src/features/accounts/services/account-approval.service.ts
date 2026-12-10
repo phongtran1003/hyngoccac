@@ -12,12 +12,15 @@ export interface PendingAccountApproval {
   createdAt: string
 }
 
-export function getAccountApprovalErrorMessage(error: unknown): string {
-  if (!error || typeof error !== 'object') return 'Could not load account registrations.'
+export function getAccountApprovalErrorMessage(
+  error: unknown,
+  fallback = 'Could not load account registrations.',
+): string {
+  if (!error || typeof error !== 'object') return fallback
 
   const value = error as Record<string, unknown>
   if (typeof value.message !== 'string' || value.message.trim() === '') {
-    return 'Could not load account registrations.'
+    return fallback
   }
 
   const diagnostic = [
