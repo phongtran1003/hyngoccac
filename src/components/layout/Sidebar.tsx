@@ -10,13 +10,17 @@ import {
   Mic2,
   X,
   BarChart3,
+  Database,
+  Download,
 } from 'lucide-react'
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { hasPermission } from '../../dashboard/permissions'
 import type { PermissionPage } from '../../dashboard/types'
 import type { AppUser } from '../../dashboard/types'
 import { isSupabaseConfigured } from '../../lib/supabase/client'
 import Avatar from '../shared/Avatar'
+import InstallGuideModal from '../shared/InstallGuideModal'
 
 const navigation: {
   label: string
@@ -34,6 +38,7 @@ const navigation: {
   { label: 'Account Approvals', to: '/dashboard/approvals', Icon: ShieldCheck, end: false, approvalManagerOnly: true },
   { label: 'Artists', to: '/dashboard/artists', Icon: Mic2, end: false, page: 'members' },
   { label: 'Settings', to: '/dashboard/settings', Icon: Settings, end: false, page: 'settings' },
+  { label: 'Storage', to: '/dashboard/storage', Icon: Database, end: false, adminOnly: true },
   { label: 'Roles & Permissions', to: '/dashboard/roles', Icon: ShieldCheck, end: false, adminOnly: true },
 ]
 
@@ -54,6 +59,7 @@ function Sidebar({
   onCloseMobile,
   onSignOut,
 }: SidebarProps) {
+  const [installOpen, setInstallOpen] = useState(false)
   const visibleNavigation = navigation.filter(({ page, adminOnly, approvalManagerOnly }) => {
     if (adminOnly) return user.isAdmin && isSupabaseConfigured()
     if (approvalManagerOnly) {
@@ -88,6 +94,15 @@ function Sidebar({
               {!collapsed && <span>{label}</span>}
             </NavLink>
           ))}
+          <button
+            type="button"
+            className="sidebar-link"
+            title={collapsed ? 'Install app' : undefined}
+            onClick={() => { setInstallOpen(true); onCloseMobile() }}
+          >
+            <Download size={19} strokeWidth={1.8} />
+            {!collapsed && <span>Install App</span>}
+          </button>
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-profile">
@@ -114,6 +129,7 @@ function Sidebar({
           </button>
         </div>
       </aside>
+      {installOpen && <InstallGuideModal onClose={() => setInstallOpen(false)} />}
     </>
   )
 }

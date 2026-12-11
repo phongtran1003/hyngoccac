@@ -21,6 +21,7 @@ const ProjectsPage = lazy(() => import('./features/projects/pages/ProjectsPage')
 const SettingsPage = lazy(() => import('./features/settings/pages/SettingsPage'))
 const RolesPage = lazy(() => import('./features/roles/pages/RolesPage'))
 const AccountApprovalsPage = lazy(() => import('./features/accounts/pages/AccountApprovalsPage'))
+const StorageUsagePage = lazy(() => import('./features/storage-usage/pages/StorageUsagePage'))
 const VoteStatisticsPage = lazy(() => import('./features/vote-statistics/pages/VoteStatisticsPage'))
 
 function PageLoading() {
@@ -83,13 +84,14 @@ function AppRoutes() {
             <Route path="artists" element={<RequirePagePermission page="members"><Suspense fallback={<PageLoading />}><ArtistsPage /></Suspense></RequirePagePermission>} />
             <Route path="settings" element={<RequirePagePermission page="settings"><Suspense fallback={<PageLoading />}><SettingsPage /></Suspense></RequirePagePermission>} />
             <Route path="roles" element={<RequireRoleAdmin><Suspense fallback={<PageLoading />}><RolesPage /></Suspense></RequireRoleAdmin>} />
+            <Route path="storage" element={<RequireRoleAdmin><Suspense fallback={<PageLoading />}><StorageUsagePage /></Suspense></RequireRoleAdmin>} />
             <Route path="approvals" element={<RequireApprovalManager><Suspense fallback={<PageLoading />}><AccountApprovalsPage /></Suspense></RequireApprovalManager>} />
           </Route>
         </Route>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-      <Toaster position="top-center" richColors />
+      <Toaster position="top-center" richColors mobileOffset={{ top: 84, left: 12, right: 12 }} />
     </>
   )
 }

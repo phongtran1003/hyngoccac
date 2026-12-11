@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 interface ModalProps {
@@ -12,6 +13,19 @@ interface ModalProps {
 
 let openModalCount = 0
 
+function desktopScrollbarWidth() {
+  const narrow = window.matchMedia('(max-width: 760px)').matches
+  const coarse = window.matchMedia('(pointer: coarse)').matches
+  if (narrow || coarse) return 0
+
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;visibility:hidden;'
+  document.body.appendChild(probe)
+  const width = probe.offsetWidth - probe.clientWidth
+  probe.remove()
+  return width > 0 && width < 24 ? width : 0
+}
+
 function Modal({ title, description, children, onClose, size = 'md', className = '' }: ModalProps) {
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -23,23 +37,30 @@ function Modal({ title, description, children, onClose, size = 'md', className =
 
   useEffect(() => {
     openModalCount += 1
+
+    const root = document.documentElement
     const previousOverflow = document.body.style.overflow
     const previousPaddingRight = document.body.style.paddingRight
+
     if (openModalCount === 1) {
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+      const scrollbarWidth = desktopScrollbarWidth()
+      root.classList.add('modal-open')
       document.body.style.overflow = 'hidden'
-      if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`
+      document.body.style.paddingRight = scrollbarWidth > 0 ? `${scrollbarWidth}px` : ''
     }
+
     return () => {
       openModalCount -= 1
+
       if (openModalCount === 0) {
+        root.classList.remove('modal-open')
         document.body.style.overflow = previousOverflow
         document.body.style.paddingRight = previousPaddingRight
       }
     }
   }, [])
 
-  return (
+  return createPortal(
     <div
       className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}`}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
@@ -62,7 +83,8 @@ function Modal({ title, description, children, onClose, size = 'md', className =
         </header>
         {children}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

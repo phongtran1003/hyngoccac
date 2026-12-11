@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format, addDays, parseISO } from 'date-fns'
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { Artist, MusicProject } from '../../../dashboard/types'
 import { projectSchema, type ProjectFormValues } from '../schemas/project.schema'
 import Modal from '../../../components/shared/Modal'
+import { listProjects } from '../services/project.service'
+import { listVoteStatistics } from '../../vote-statistics/services/vote-statistics.service'
 
 interface ProjectFormModalProps {
   members: Artist[]
@@ -35,6 +38,32 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
       completed: false,
     },
   })
+  const [source, setSource] = useState<'manual' | 'vote'>('manual')
+  const [voteSongId, setVoteSongId] = useState('')
+  const { data: voteMonths = [], isLoading: votesLoading } = useQuery({
+    queryKey: ['vote-statistics'],
+    queryFn: listVoteStatistics,
+    enabled: source === 'vote',
+  })
+  const { data: existingProjects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: listProjects,
+    enabled: source === 'vote',
+  })
+  const normalizeName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ')
+  // Vote songs that already exist as a PJ (matched by song name) are hidden.
+  const availableMonths = useMemo(() => {
+    const used = new Set(existingProjects.map((item) => normalizeName(item.songName)))
+    return voteMonths
+      .map((month) => ({ ...month, songs: month.songs.filter((song) => !used.has(normalizeName(song.title))) }))
+      .filter((month) => month.songs.length > 0)
+  }, [voteMonths, existingProjects])
+  const voteSongs = useMemo(() => availableMonths.flatMap((month) => month.songs), [availableMonths])
+  const selectedVoteSong = voteSongs.find((song) => song.id === voteSongId)
+  const voters = useMemo(
+    () => (selectedVoteSong?.artists ?? []).map((artist) => ({ ...artist, status: 'active' as const })),
+    [selectedVoteSong],
+  )
   const progress = useWatch({ control, name: 'progress' })
   const completed = useWatch({ control, name: 'completed' })
 
@@ -60,6 +89,20 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
     )
   }, [project, reset, today, initialDeadline])
 
+  const changeSource = (next: 'manual' | 'vote') => {
+    setSource(next)
+    setVoteSongId('')
+    setValue('songName', '')
+    setValue('memberIds', [], { shouldValidate: false })
+  }
+
+  const chooseVoteSong = (songId: string) => {
+    setVoteSongId(songId)
+    const song = voteSongs.find((item) => item.id === songId)
+    setValue('songName', song?.title ?? '', { shouldValidate: true })
+    setValue('memberIds', song ? song.artists.map((artist) => artist.id) : [], { shouldValidate: true })
+  }
+
   const submit = handleSubmit(async (values) => {
     await onSave(values)
   })
@@ -72,19 +115,64 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
       size="lg"
     >
       <form className="modal-form" onSubmit={(event) => void submit(event)}>
-        <label className="form-field">
-          <span>Song Name</span>
-          <input className={`field-control${errors.songName ? ' has-error' : ''}`} placeholder="Enter song name" {...register('songName')} />
-          {errors.songName && <small className="field-error">{errors.songName.message}</small>}
-        </label>
+        {!project && (
+          <div className="form-field">
+            <span className="form-label">Song Source</span>
+            <div className="segmented-control" role="radiogroup" aria-label="Song source">
+              <button type="button" role="radio" aria-checked={source === 'manual'} className={`button ${source === 'manual' ? 'button-primary' : 'button-outline'}`} onClick={() => changeSource('manual')}>Enter manually</button>
+              <button type="button" role="radio" aria-checked={source === 'vote'} className={`button ${source === 'vote' ? 'button-primary' : 'button-outline'}`} onClick={() => changeSource('vote')}>From Vote</button>
+            </div>
+          </div>
+        )}
+
+        {source === 'vote' && !project ? (
+          <label className="form-field">
+            <span>Song Name</span>
+            <select
+              className={`field-control${errors.songName ? ' has-error' : ''}`}
+              value={voteSongId}
+              disabled={votesLoading}
+              onChange={(event) => chooseVoteSong(event.target.value)}
+            >
+              <option value="">{votesLoading ? 'Loading vote songs…' : 'Choose a song from Vote'}</option>
+              {availableMonths.map((month) => (
+                <optgroup key={month.id} label={`${String(month.month).padStart(2, '0')}/${month.year}`}>
+                  {month.songs.map((song) => (
+                    <option key={song.id} value={song.id}>{song.title} ({song.voteCount} votes)</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {errors.songName && <small className="field-error">{errors.songName.message}</small>}
+          </label>
+        ) : (
+          <label className="form-field">
+            <span>Song Name</span>
+            <input className={`field-control${errors.songName ? ' has-error' : ''}`} placeholder="Enter song name" {...register('songName')} />
+            {errors.songName && <small className="field-error">{errors.songName.message}</small>}
+          </label>
+        )}
 
         <Controller
           name="memberIds"
           control={control}
           render={({ field }) => (
             <div className="form-field">
-              <span className="form-label">Participating Members</span>
-              <MemberPicker members={members} noun="artist" value={field.value} onChange={field.onChange} error={errors.memberIds?.message} />
+              <span className="form-label">
+                Participating Members
+                {source === 'vote' && !project && selectedVoteSong ? ` (${voters.length} voters)` : ''}
+              </span>
+              {source === 'vote' && !project && !selectedVoteSong ? (
+                <span className="field-hint">Choose a Vote song first to load its voters.</span>
+              ) : (
+                <MemberPicker
+                  members={source === 'vote' && !project ? voters : members}
+                  noun="artist"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.memberIds?.message}
+                />
+              )}
             </div>
           )}
         />
