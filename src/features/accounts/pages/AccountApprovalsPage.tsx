@@ -1,3 +1,4 @@
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { Check, RefreshCw, X } from 'lucide-react'
@@ -44,15 +45,15 @@ function AccountApprovalsPage() {
 
   const approve = async (member: PendingAccountApproval) => {
     if (!member.emailVerified) {
-      toast.error('This member must verify their email before approval.')
+      toast.error('Thành viên cần xác minh email trước khi được duyệt.')
       return
     }
 
     try {
       await approveMutation.mutateAsync(member.id)
-      toast.success(`${member.stageName}’s account was approved.`)
+      toast.success(`Tài khoản của ${member.stageName} đã được phê duyệt.`)
     } catch (error) {
-      toast.error(getAccountApprovalErrorMessage(error, 'Could not approve this account.'))
+      toast.error(getAccountApprovalErrorMessage(error, 'Không thể phê duyệt tài khoản này.'))
     }
   }
 
@@ -60,19 +61,19 @@ function AccountApprovalsPage() {
     if (!rejecting) return
     try {
       await rejectMutation.mutateAsync({ id: rejecting.id, rejectionReason: reason })
-      toast.success(`${rejecting.stageName}’s registration was rejected.`)
+      toast.success(`Đơn đăng ký của ${rejecting.stageName} đã bị từ chối.`)
       setRejecting(null)
       setReason('')
     } catch (error) {
-      toast.error(getAccountApprovalErrorMessage(error, 'Could not reject this account.'))
+      toast.error(getAccountApprovalErrorMessage(error, 'Không thể từ chối tài khoản này.'))
     }
   }
 
   return (
     <div className="dashboard-page">
       <PageHeader
-        title="Account Approvals"
-        subtitle="Review verified registrations before granting workspace access."
+        title="Phê duyệt tài khoản"
+        subtitle="Kiểm tra các tài khoản đã xác minh email trước khi cấp quyền truy cập vào hệ thống."
         actions={(
           <button
             className="button button-outline"
@@ -80,33 +81,33 @@ function AccountApprovalsPage() {
             onClick={() => void approvalsQuery.refetch()}
             disabled={approvalsQuery.isFetching}
           >
-            <RefreshCw size={16} /> Refresh
+            <RefreshCw size={16} /> Làm mới
           </button>
         )}
       />
       <section className="data-card">
         {approvalsQuery.isLoading ? (
-          <div className="table-state">Loading account registrations…</div>
+          <div className="table-state">Đang tải danh sách tài khoản đăng ký…</div>
         ) : approvalsQuery.isError ? (
           <div className="table-state is-error">
             <p>{getAccountApprovalErrorMessage(approvalsQuery.error)}</p>
             <button className="button button-outline" type="button" onClick={() => void approvalsQuery.refetch()}>
-              Try again
+              Thử lại
             </button>
           </div>
         ) : approvals.length === 0 ? (
-          <div className="table-state">No registrations are awaiting approval.</div>
+          <div className="table-state">Hiện không có tài khoản nào đang chờ phê duyệt.</div>
         ) : (
           <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Member</th>
-                  <th>Username</th>
+                  <th>Thành viên</th>
+                  <th>Tên đăng nhập</th>
                   <th>Email</th>
-                  <th>Email verification</th>
-                  <th>Registered</th>
-                  <th><span className="sr-only">Actions</span></th>
+                  <th>Xác minh email</th>
+                  <th>Ngày đăng ký</th>
+                  <th><span className="sr-only">Thao tác</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -117,21 +118,21 @@ function AccountApprovalsPage() {
                     <td>{member.email}</td>
                     <td>
                       <span className={`member-status member-${member.emailVerified ? 'active' : 'inactive'}`}>
-                        <i />{member.emailVerified ? 'Verified' : 'Not verified'}
+                        <i />{member.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}
                       </span>
                     </td>
-                    <td>{format(parseISO(member.createdAt), 'MMM d, yyyy')}</td>
+                    <td>{format(parseISO(member.createdAt), 'dd/MM/yyyy')}</td>
                     <td>
                       <div className="row-actions">
                         <button
                           className="icon-button"
-                          aria-label={`Approve ${member.stageName}`}
+                          aria-label={`Phê duyệt ${member.stageName}`}
                           title={
                             approveMutation.isPending
-                              ? 'Approving account…'
+                              ? 'Đang phê duyệt tài khoản…'
                               : member.emailVerified
-                                ? 'Approve account'
-                                : 'Email verification required'
+                                ? 'Phê duyệt tài khoản'
+                                : 'Yêu cầu xác minh email trước'
                           }
                           disabled={approveMutation.isPending || rejectMutation.isPending}
                           onClick={() => void approve(member)}
@@ -140,8 +141,8 @@ function AccountApprovalsPage() {
                         </button>
                         <button
                           className="icon-button action-delete"
-                          aria-label={`Reject ${member.stageName}`}
-                          title="Reject registration"
+                          aria-label={`Từ chối ${member.stageName}`}
+                          title="Từ chối đăng ký"
                           disabled={approveMutation.isPending || rejectMutation.isPending}
                           onClick={() => { setRejecting(member); setReason('') }}
                         >
@@ -159,8 +160,8 @@ function AccountApprovalsPage() {
 
       {rejecting && (
         <Modal
-          title="Reject this registration?"
-          description={`This will block ${rejecting.stageName} from accessing the workspace.`}
+          title="Từ chối đăng ký này?"
+          description={`Thao tác này sẽ chặn ${rejecting.stageName} truy cập vào hệ thống.`}
           onClose={() => { setRejecting(null); setReason('') }}
         >
           <form
@@ -171,13 +172,14 @@ function AccountApprovalsPage() {
             }}
           >
             <label className="form-field">
-              <span>Reason (optional)</span>
+              <span>Lý do từ chối (không bắt buộc)</span>
               <textarea
                 className="field-control"
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 maxLength={500}
                 rows={3}
+                placeholder="Nhập lý do từ chối đăng ký..."
               />
             </label>
             <div className="modal-actions">
@@ -187,10 +189,10 @@ function AccountApprovalsPage() {
                 onClick={() => { setRejecting(null); setReason('') }}
                 disabled={rejectMutation.isPending}
               >
-                Cancel
+                Hủy
               </button>
               <button type="submit" className="button button-primary" disabled={rejectMutation.isPending}>
-                {rejectMutation.isPending ? 'Rejecting…' : 'Reject registration'}
+                {rejectMutation.isPending ? 'Đang từ chối…' : 'Từ chối đăng ký'}
               </button>
             </div>
           </form>

@@ -1,4 +1,5 @@
 import { format, parseISO, startOfDay, subDays } from 'date-fns'
+import { vi } from 'date-fns/locale'
 import type { MusicProject } from './types'
 
 export interface DailyProjectUpdates {
@@ -23,6 +24,6 @@ export function getWeeklyProjectUpdates(
 
   return days.map((day) => {
     const key = format(day, 'yyyy-MM-dd')
-    return { name: format(day, 'EEE'), projects: counts.get(key) ?? 0 }
+    return { name: format(day, 'EEE', { locale: vi }), projects: counts.get(key) ?? 0 }
   })
 }

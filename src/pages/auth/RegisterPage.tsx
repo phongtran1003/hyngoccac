@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -48,10 +49,10 @@ function RegisterPage() {
       if (result.kind === 'signed-in') {
         const currentUser = await refreshUser() ?? result.user
         if (getAccountAccessMessage(currentUser)) {
-          toast.success('Account created. Verify your email and wait for Admin or QTV approval.')
+          toast.success('Tạo tài khoản thành công. Vui lòng xác minh email và chờ Quản trị viên hoặc QTV phê duyệt.')
           navigate('/account-status', { replace: true })
         } else {
-          toast.success('Account created. Welcome to the Hy Ngọc Các!')
+          toast.success('Tạo tài khoản thành công. Chào mừng bạn đến với Hy Ngọc Các!')
           navigate('/dashboard', { replace: true })
         }
         return
@@ -62,13 +63,13 @@ function RegisterPage() {
 
       const message =
         result.kind === 'mock-account-created'
-          ? 'Demo account saved on this device. No password is stored. Sign in with your username and any password.'
-          : 'Check your inbox to verify your email. After verification, an Admin or QTV must approve your account before you can access the workspace.'
+          ? 'Tài khoản dùng thử đã được lưu trên thiết bị này. Không có mật khẩu nào được lưu lại. Hãy đăng nhập bằng tên tài khoản và mật khẩu bất kỳ.'
+          : 'Vui lòng kiểm tra hộp thư đến để xác minh email. Sau khi xác minh, tài khoản cần được Quản trị viên hoặc QTV phê duyệt trước khi bạn có thể truy cập hệ thống.'
       setSuccessMessage(message)
       toast.success(
         result.kind === 'verification-required'
-          ? 'Check your email'
-          : 'Demo account saved',
+          ? 'Vui lòng kiểm tra email'
+          : 'Đã tạo tài khoản dùng thử',
       )
     } catch (error) {
       toast.error(getAuthErrorMessage(error))
@@ -80,69 +81,69 @@ function RegisterPage() {
   return (
     <AuthLayout>
       <AuthCard
-        title="Create Your Account"
-        subtitle="Join your Hy Ngọc Các and start collaborating."
+        title="Tạo tài khoản"
+        subtitle="Tham gia Hy Ngọc Các và bắt đầu kết nối cùng mọi người."
         footer={
           <p>
-            Already have an account? <Link to="/login">Sign in</Link>
+            Bạn đã có tài khoản? <Link to="/login">Đăng nhập</Link>
           </p>
         }
       >
         {!isSupabaseConfigured() && (
           <p className="demo-auth-note">
-            Demo registration is enabled. Demo accounts are saved only in this browser.
+            Chế độ đăng ký dùng thử đang được bật. Tài khoản dùng thử chỉ được lưu trong trình duyệt này.
           </p>
         )}
         <form className="auth-form register-form" onSubmit={handleSubmit(onSubmit)} noValidate>
           <AuthInput
             {...register('username')}
-            label="Username"
-            placeholder="Enter your username"
+            label="Tên đăng nhập"
+            placeholder="Nhập tên đăng nhập"
             autoComplete="username"
             error={errors.username?.message}
             leadingIcon={<UserRound size={17} strokeWidth={1.8} />}
           />
           <AuthInput
             {...register('email')}
-            label="Email Address"
+            label="Địa chỉ email"
             type="email"
-            placeholder="Enter your email address"
+            placeholder="Nhập địa chỉ email"
             autoComplete="email"
             error={errors.email?.message}
           />
           <AuthInput
             {...register('stageName')}
-            label="Stage Name"
-            placeholder="Enter your stage name"
+            label="Nghệ danh"
+            placeholder="Nhập nghệ danh của bạn"
             autoComplete="nickname"
             error={errors.stageName?.message}
-            hint="This is the name displayed to other members in your Hy Ngọc Các."
+            hint="Đây là tên hiển thị của bạn với các thành viên khác trong Hy Ngọc Các."
           />
           <div className="password-field-group">
             <PasswordInput
               {...register('password')}
-              label="Password"
-              placeholder="Create a password"
+              label="Mật khẩu"
+              placeholder="Tạo mật khẩu"
               autoComplete="new-password"
               error={errors.password?.message}
             />
             <div className="password-requirement" aria-live="polite">
               <span className={password.length >= 8 ? 'requirement-met' : ''}>
-                <Check size={13} /> At least 8 characters
+                <Check size={13} /> Tối thiểu 8 ký tự
               </span>
             </div>
           </div>
           <PasswordInput
             {...register('confirmPassword')}
-            label="Confirm Password"
-            placeholder="Re-enter your password"
+            label="Xác nhận mật khẩu"
+            placeholder="Nhập lại mật khẩu"
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
           />
           {successMessage && <p className="auth-success" role="status">{successMessage}</p>}
           <button className="auth-submit" type="submit" disabled={isSubmitting}>
             {isSubmitting ? <LoaderCircle className="spin" size={18} /> : null}
-            {isSubmitting ? 'Creating account…' : 'Create Account'}
+            {isSubmitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
           </button>
         </form>
       </AuthCard>

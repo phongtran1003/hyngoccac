@@ -2,19 +2,19 @@ import { z } from 'zod'
 
 export const projectSchema = z
   .object({
-    songName: z.string().trim().min(1, 'Song name is required.'),
-    memberIds: z.array(z.string()).min(1, 'Choose at least one participating member.'),
-    startDate: z.string().min(1, 'Start date is required.'),
-    deadline: z.string().min(1, 'Deadline is required.'),
+    songName: z.string().trim().min(1, 'Vui lòng nhập tên bài hát.'),
+    memberIds: z.array(z.string()).min(1, 'Vui lòng chọn ít nhất một thành viên tham gia.'),
+    startDate: z.string().min(1, 'Vui lòng chọn ngày bắt đầu.'),
+    deadline: z.string().min(1, 'Vui lòng chọn deadline.'),
     progress: z.number().min(0).max(100),
     completed: z.boolean(),
   })
   .refine((value) => value.deadline >= value.startDate, {
-    message: 'Deadline cannot be earlier than the start date.',
+    message: 'Deadline không được sớm hơn ngày bắt đầu.',
     path: ['deadline'],
   })
   .refine((value) => !value.completed || value.progress === 100, {
-    message: 'Completed projects must have 100% progress.',
+    message: 'PJ đã hoàn thành phải đạt tiến độ 100%.',
     path: ['progress'],
   })
 

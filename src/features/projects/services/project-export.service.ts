@@ -3,14 +3,14 @@ import type { Artist, MusicProject } from '../../../dashboard/types'
 import { getProjectStatus } from './project.service'
 
 const headings = [
-  'Song Name',
-  'Participants',
-  'Artists',
-  'PJ Start Date',
+  'Tên bài hát',
+  'Số người tham gia',
+  'Nghệ sĩ',
+  'Ngày bắt đầu PJ',
   'Deadline',
-  'Progress',
-  'Status',
-  'Last Updated',
+  'Tiến độ',
+  'Trạng thái',
+  'Cập nhật lần cuối',
 ]
 
 export function createProjectsWorkbook(
@@ -25,7 +25,7 @@ export function createProjectsWorkbook(
   const rows = selectedProjects.map((project) => [
     project.songName,
     project.memberIds.length,
-    project.memberIds.map((id) => memberNames.get(id) ?? 'Unknown member').join(', '),
+    project.memberIds.map((id) => memberNames.get(id) ?? 'Thành viên không xác định').join(', '),
     project.startDate,
     project.deadline,
     project.completed || project.progress >= 100 ? 100 : project.progress,
@@ -61,7 +61,7 @@ export function createProjectsWorkbook(
     'xl/workbook.xml': strToU8(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      '<sheets><sheet name="PJ Projects" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      '<sheets><sheet name="Danh sách PJ" sheetId="1" r:id="rId1"/></sheets></workbook>',
     ),
     'xl/_rels/workbook.xml.rels': strToU8(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -96,9 +96,9 @@ export function exportProjectsToExcel(projects: MusicProject[], members: Artist[
 }
 
 function statusLabel(status: ReturnType<typeof getProjectStatus>): string {
-  if (status === 'in-progress') return 'In Progress'
-  if (status === 'overdue') return 'Overdue'
-  return 'Completed'
+  if (status === 'in-progress') return 'Đang thực hiện'
+  if (status === 'overdue') return 'Quá hạn'
+  return 'Hoàn thành'
 }
 
 function escapeXml(value: string): string {

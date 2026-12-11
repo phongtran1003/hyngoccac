@@ -44,8 +44,8 @@ const actions: readonly ActivityAction[] = [
 ]
 
 export async function listRecentActivities(limit: number, offset: number): Promise<ActivityItem[]> {
-  if (!Number.isInteger(limit) || limit < 1) throw new RangeError('Activity limit must be a positive integer.')
-  if (!Number.isInteger(offset) || offset < 0) throw new RangeError('Activity offset must be a non-negative integer.')
+  if (!Number.isInteger(limit) || limit < 1) throw new RangeError('Giới hạn hoạt động phải là số nguyên dương.')
+  if (!Number.isInteger(offset) || offset < 0) throw new RangeError('Vị trí bắt đầu của hoạt động phải là số nguyên không âm.')
 
   const supabase = await getAuthenticatedSupabaseClient()
   const { data, error } = await supabase
@@ -57,7 +57,7 @@ export async function listRecentActivities(limit: number, offset: number): Promi
     .range(offset, offset + limit - 1)
 
   if (error) throw error
-  if (!Array.isArray(data)) throw new Error('The activity feed returned an invalid response.')
+  if (!Array.isArray(data)) throw new Error('Nguồn cấp hoạt động trả về phản hồi không hợp lệ.')
   const activities: ActivityItem[] = data.map(mapActivity)
   const signedUrls = await resolveAvatarUrls(supabase, activities.map((activity) => activity.actorAvatarUrl))
   return activities.map((activity) => ({
@@ -67,7 +67,7 @@ export async function listRecentActivities(limit: number, offset: number): Promi
 }
 
 function mapActivity(row: unknown): ActivityItem {
-  if (!row || typeof row !== 'object') throw new Error('The activity feed returned an invalid record.')
+  if (!row || typeof row !== 'object') throw new Error('Nguồn cấp hoạt động trả về bản ghi không hợp lệ.')
   const value = row as Record<string, unknown>
   if (
     typeof value.id !== 'string'
@@ -82,7 +82,7 @@ function mapActivity(row: unknown): ActivityItem {
     || typeof value.created_at !== 'string'
     || Number.isNaN(Date.parse(value.created_at))
   ) {
-    throw new Error('The activity feed returned a record with an unsupported shape.')
+    throw new Error('Nguồn cấp hoạt động trả về bản ghi có cấu trúc không được hỗ trợ.')
   }
 
   return {

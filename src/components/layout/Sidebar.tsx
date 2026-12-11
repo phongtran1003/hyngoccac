@@ -31,15 +31,15 @@ const navigation: {
   adminOnly?: boolean
   approvalManagerOnly?: boolean
 }[] = [
-  { label: 'Dashboard', to: '/dashboard', Icon: LayoutDashboard, end: true, page: 'dashboard' },
-  { label: 'PJ Management', to: '/dashboard/projects', Icon: Music2, end: false, page: 'projects' },
-  { label: 'Vote Statistics', to: '/dashboard/vote-statistics', Icon: BarChart3, end: false, page: 'vote_statistics' },
-  { label: 'House Members', to: '/dashboard/members', Icon: Users, end: false, page: 'members' },
-  { label: 'Account Approvals', to: '/dashboard/approvals', Icon: ShieldCheck, end: false, approvalManagerOnly: true },
-  { label: 'Artists', to: '/dashboard/artists', Icon: Mic2, end: false, page: 'members' },
-  { label: 'Settings', to: '/dashboard/settings', Icon: Settings, end: false, page: 'settings' },
-  { label: 'Storage', to: '/dashboard/storage', Icon: Database, end: false, adminOnly: true },
-  { label: 'Roles & Permissions', to: '/dashboard/roles', Icon: ShieldCheck, end: false, adminOnly: true },
+  { label: 'Tổng quan', to: '/dashboard', Icon: LayoutDashboard, end: true, page: 'dashboard' },
+  { label: 'Quản lý PJ', to: '/dashboard/projects', Icon: Music2, end: false, page: 'projects' },
+  { label: 'Thống kê Vote', to: '/dashboard/vote-statistics', Icon: BarChart3, end: false, page: 'vote_statistics' },
+  { label: 'Thành viên', to: '/dashboard/members', Icon: Users, end: false, page: 'members' },
+  { label: 'Duyệt tài khoản', to: '/dashboard/approvals', Icon: ShieldCheck, end: false, approvalManagerOnly: true },
+  { label: 'Nghệ sĩ', to: '/dashboard/artists', Icon: Mic2, end: false, page: 'members' },
+  { label: 'Cài đặt', to: '/dashboard/settings', Icon: Settings, end: false, page: 'settings' },
+  { label: 'Dung lượng', to: '/dashboard/storage', Icon: Database, end: false, adminOnly: true },
+  { label: 'Vai trò & Quyền', to: '/dashboard/roles', Icon: ShieldCheck, end: false, adminOnly: true },
 ]
 
 interface SidebarProps {
@@ -70,17 +70,17 @@ function Sidebar({
 
   return (
     <>
-      {mobileOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={onCloseMobile} />}
+      {mobileOpen && <button className="mobile-scrim" aria-label="Đóng menu điều hướng" onClick={onCloseMobile} />}
       <aside className={`app-sidebar${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-open' : ''}`}>
         <div className="sidebar-brand">
           <div className="sidebar-brand-mark"><img src="/373.jpg" alt="Hy Ngọc Các" /></div>
           {!collapsed && <span>Hy Ngọc Các <strong>Manager</strong></span>}
-          <button className="mobile-close icon-button" aria-label="Close navigation" onClick={onCloseMobile}>
+          <button className="mobile-close icon-button" aria-label="Đóng menu điều hướng" onClick={onCloseMobile}>
             <X size={18} />
           </button>
         </div>
-        <p className="sidebar-caption">{!collapsed && 'WORKSPACE'}</p>
-        <nav className="sidebar-nav" aria-label="Dashboard navigation">
+        <p className="sidebar-caption">{!collapsed && 'KHÔNG GIAN LÀM VIỆC'}</p>
+        <nav className="sidebar-nav" aria-label="Điều hướng bảng điều khiển">
           {visibleNavigation.map(({ label, to, Icon, end }) => (
             <NavLink
               key={to}
@@ -97,11 +97,11 @@ function Sidebar({
           <button
             type="button"
             className="sidebar-link"
-            title={collapsed ? 'Install app' : undefined}
+            title={collapsed ? 'Cài đặt ứng dụng' : undefined}
             onClick={() => { setInstallOpen(true); onCloseMobile() }}
           >
             <Download size={19} strokeWidth={1.8} />
-            {!collapsed && <span>Install App</span>}
+            {!collapsed && <span>Cài đặt ứng dụng</span>}
           </button>
         </nav>
         <div className="sidebar-bottom">
@@ -114,18 +114,18 @@ function Sidebar({
               </div>
             )}
           </div>
-          <button className="sidebar-link sidebar-logout" onClick={onSignOut} title={collapsed ? 'Sign out' : undefined}>
+          <button className="sidebar-link sidebar-logout" onClick={onSignOut} title={collapsed ? 'Đăng xuất' : undefined}>
             <LogOut size={18} />
-            {!collapsed && <span>Sign out</span>}
+            {!collapsed && <span>Đăng xuất</span>}
           </button>
           <button
             type="button"
             className="sidebar-collapse"
             onClick={onToggleCollapsed}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
           >
             {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
-            {!collapsed && <span>Collapse menu</span>}
+            {!collapsed && <span>Thu gọn menu</span>}
           </button>
         </div>
       </aside>

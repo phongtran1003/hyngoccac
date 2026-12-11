@@ -25,13 +25,13 @@ const StorageUsagePage = lazy(() => import('./features/storage-usage/pages/Stora
 const VoteStatisticsPage = lazy(() => import('./features/vote-statistics/pages/VoteStatisticsPage'))
 
 function PageLoading() {
-  return <div className="page-loading"><span className="spinner" />Loading this workspace page…</div>
+  return <div className="page-loading"><span className="spinner" />Đang tải trang…</div>
 }
 
 function RequireAuth() {
   const { user, loading } = useAuth()
   if (loading) {
-    return <main className="auth-restoring"><span className="spinner" />Restoring your Hy Ngọc Các session…</main>
+    return <main className="auth-restoring"><span className="spinner" />Đang khôi phục phiên đăng nhập Hy Ngọc Các…</main>
   }
   if (!user) return <Navigate to="/login" replace />
   if (getAccountAccessMessage(user)) return <Navigate to="/account-status" replace />
@@ -42,26 +42,26 @@ function RequirePagePermission({ page, children }: { page: PermissionPage; child
   const { user } = useAuth()
   return user && hasPermission(user, page, 'view')
     ? children
-    : <div className="dashboard-page"><h1>Access restricted</h1><p>Your role does not have permission to view this page.</p></div>
+    : <div className="dashboard-page"><h1>Truy cập bị hạn chế</h1><p>Vai trò của bạn không có quyền xem trang này.</p></div>
 }
 
 function RequireRoleAdmin({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   return user?.isAdmin && isSupabaseConfigured()
     ? children
-    : <div className="dashboard-page"><h1>Access restricted</h1><p>Role management requires a configured Supabase administrator account.</p></div>
+    : <div className="dashboard-page"><h1>Truy cập bị hạn chế</h1><p>Quản lý vai trò yêu cầu tài khoản quản trị viên Supabase đã được cấu hình.</p></div>
 }
 
 function RequireApprovalManager({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   return user && (user.role === 'admin' || user.role === 'qtv') && isSupabaseConfigured()
     ? children
-    : <div className="dashboard-page"><h1>Access restricted</h1><p>Only an Admin or QTV can review account registrations.</p></div>
+    : <div className="dashboard-page"><h1>Truy cập bị hạn chế</h1><p>Chỉ Admin hoặc QTV mới có thể duyệt đăng ký tài khoản.</p></div>
 }
 
 function AuthCallbackRedirect() {
   const { user, loading } = useAuth()
-  if (loading) return <main className="auth-restoring"><span className="spinner" />Verifying your email…</main>
+  if (loading) return <main className="auth-restoring"><span className="spinner" />Đang xác minh email của bạn…</main>
   return user ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
 }
 

@@ -50,7 +50,7 @@ describe('project Excel export', () => {
     expect(sheet).toContain('Moon &amp; Stars')
     expect(sheet).toContain('Singer')
     expect(sheet).toContain('January Song')
-    expect(sheet).toContain('Completed')
+    expect(sheet).toContain('Hoàn thành')
   })
 
   it('limits the workbook to projects starting in the selected month', () => {

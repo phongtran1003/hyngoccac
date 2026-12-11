@@ -20,7 +20,7 @@ function MemberPicker({ members, noun = 'member', value, onChange, error }: Memb
   const filteredMembers = availableMembers.filter((member) =>
     `${member.stageName} ${member.username}`.toLowerCase().includes(search.toLowerCase()),
   )
-  const nounPlural = noun === 'artist' ? 'artists' : 'members'
+  const nounLabel = noun === 'artist' ? 'nghệ sĩ' : 'thành viên'
 
   const toggleMember = (memberId: string) => {
     onChange(value.includes(memberId) ? value.filter((id) => id !== memberId) : [...value, memberId])
@@ -44,7 +44,7 @@ function MemberPicker({ members, noun = 'member', value, onChange, error }: Memb
         aria-haspopup="listbox"
         onClick={() => setOpen((current) => !current)}
       >
-        <span>{value.length ? `${value.length} ${noun}${value.length === 1 ? '' : 's'} selected` : `Choose ${nounPlural}`}</span>
+        <span>{value.length ? `Đã chọn ${value.length} ${nounLabel}` : `Chọn ${nounLabel}`}</span>
         <ChevronDown size={16} />
       </button>
       {open && (
@@ -55,11 +55,11 @@ function MemberPicker({ members, noun = 'member', value, onChange, error }: Memb
               autoFocus
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder={`Find a ${noun}`}
-              aria-label={`Search ${nounPlural}`}
+              placeholder={`Tìm ${nounLabel}`}
+              aria-label={`Tìm kiếm ${nounLabel}`}
             />
           </label>
-          <div className="picker-options" role="listbox" aria-label={`Available ${nounPlural}`} aria-multiselectable="true">
+          <div className="picker-options" role="listbox" aria-label={`${nounLabel} khả dụng`} aria-multiselectable="true">
             {filteredMembers.map((member) => {
               const selected = value.includes(member.id)
               return (
@@ -72,14 +72,14 @@ function MemberPicker({ members, noun = 'member', value, onChange, error }: Memb
                   onClick={() => toggleMember(member.id)}
                 >
                   <Avatar name={member.stageName} src={member.avatarUrl ?? undefined} size="sm" />
-                  <span><strong>{member.stageName}</strong><small>{member.username ? `@${member.username}` : 'Account not linked'}</small></span>
+                  <span><strong>{member.stageName}</strong><small>{member.username ? `@${member.username}` : 'Chưa liên kết tài khoản'}</small></span>
                   {selected && <Check size={16} className="picker-check" />}
                 </button>
               )
             })}
-            {!filteredMembers.length && <p className="picker-empty">No active {nounPlural} match that search.</p>}
+            {!filteredMembers.length && <p className="picker-empty">Không có {nounLabel} đang hoạt động nào khớp với tìm kiếm.</p>}
           </div>
-          <div className="picker-footer">{value.length} participating</div>
+          <div className="picker-footer">{value.length} người tham gia</div>
         </div>
       )}
       {selectedMembers.length > 0 && (

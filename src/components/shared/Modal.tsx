@@ -77,7 +77,7 @@ function Modal({ title, description, children, onClose, size = 'md', className =
             <h2 id="modal-title">{title}</h2>
             {description && <p>{description}</p>}
           </div>
-          <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Đóng hộp thoại" onClick={onClose}>
             <X size={18} />
           </button>
         </header>

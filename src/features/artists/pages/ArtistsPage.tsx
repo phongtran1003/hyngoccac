@@ -1,3 +1,4 @@
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { Pencil, Plus, Search, Trash2, UserRound, UserRoundX } from 'lucide-react'
@@ -139,7 +140,7 @@ function ArtistsPage() {
     const normalizedName = stageName.trim().toLowerCase()
     const unchangedName = editing?.stageName.trim().toLowerCase() === normalizedName
     if (!unchangedName && artists.some((artist) => artist.id !== editing?.id && artist.stageName.trim().toLowerCase() === normalizedName)) {
-      toast.error('An artist with this stage name already exists.')
+      toast.error('Nghệ sĩ với nghệ danh này đã tồn tại.')
       return
     }
 
@@ -181,15 +182,15 @@ function ArtistsPage() {
           }
         }
       }
-      toast.success(`${stageName.trim()} ${editing ? 'was updated.' : 'was added to the artist directory.'}`)
+      toast.success(`${stageName.trim()} ${editing ? 'đã được cập nhật.' : 'đã được thêm vào danh sách nghệ sĩ.'}`)
       if (profileRefreshError) {
-        toast.error(`The avatar was saved, but your profile could not be refreshed: ${profileRefreshError instanceof Error ? profileRefreshError.message : 'Please reload the page.'}`)
+        toast.error(`Ảnh đại diện đã được lưu, nhưng không thể làm mới hồ sơ của bạn: ${profileRefreshError instanceof Error ? profileRefreshError.message : 'Vui lòng tải lại trang.'}`)
       }
       setFormOpen(false)
       clearAvatarSelection()
       setRemoveAvatar(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save this artist.')
+      toast.error(error instanceof Error ? error.message : 'Không thể lưu thông tin nghệ sĩ này.')
     }
   }
 
@@ -197,9 +198,9 @@ function ArtistsPage() {
     const status = artist.status === 'active' ? 'inactive' : 'active'
     try {
       await statusMutation.mutateAsync({ id: artist.id, status })
-      toast.success(`${artist.stageName} is now ${status}.`)
+      toast.success(`${artist.stageName} hiện đang ở trạng thái ${status === 'active' ? 'hoạt động' : 'không hoạt động'}.`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not update artist status.')
+      toast.error(error instanceof Error ? error.message : 'Không thể cập nhật trạng thái nghệ sĩ.')
     }
   }
 
@@ -208,47 +209,47 @@ function ArtistsPage() {
     try {
       const cleanupWarning = await deleteMutation.mutateAsync({ id: deleting.id, avatarPath: deleting.avatarPath })
       if (cleanupWarning) toast.warning(cleanupWarning)
-      toast.success(`${deleting.stageName} was deleted.`)
+      toast.success(`${deleting.stageName} đã được xóa.`)
       setDeleting(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not delete this artist.')
+      toast.error(error instanceof Error ? error.message : 'Không thể xóa nghệ sĩ này.')
     }
   }
 
   return (
     <div className="dashboard-page">
       <PageHeader
-        title="Artists"
-        subtitle="Create artist profiles before they have an account, then assign them to PJs."
-        actions={canEdit && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Add Artist</button>}
+        title="Quản lý nghệ sĩ"
+        subtitle="Tạo hồ sơ nghệ sĩ trước khi họ có tài khoản, sau đó phân công vào các PJ."
+        actions={canEdit && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Thêm nghệ sĩ</button>}
       />
       <div className="prototype-note directory-note">
-        <UserRound size={15} /> Artists can be added by stage name now. Map their account later from House Members.
+        <UserRound size={15} /> Bạn có thể thêm nghệ sĩ bằng nghệ danh trước. Sau đó liên kết tài khoản của họ tại mục Thành viên trong nhà.
       </div>
       <section className="data-card">
         <div className="table-toolbar">
           <label className="toolbar-search">
             <Search size={17} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search artist or username" aria-label="Search artists" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm nghệ sĩ hoặc tên đăng nhập" aria-label="Tìm kiếm nghệ sĩ" />
           </label>
           <div className="toolbar-filters">
             <label className="filter-control">
-              <select aria-label="Filter by artist status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | MemberStatus)}>
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+              <select aria-label="Lọc theo trạng thái nghệ sĩ" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | MemberStatus)}>
+                <option value="all">Tất cả trạng thái</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="inactive">Không hoạt động</option>
               </select>
             </label>
           </div>
         </div>
         {isLoading ? (
-          <div className="table-state">Loading artists…</div>
+          <div className="table-state">Đang tải danh sách nghệ sĩ…</div>
         ) : isError ? (
-          <div className="table-state is-error">{error instanceof Error ? error.message : 'Could not load artists. Refresh to try again.'}</div>
+          <div className="table-state is-error">{error instanceof Error ? error.message : 'Không thể tải danh sách nghệ sĩ. Vui lòng tải lại trang để thử lại.'}</div>
         ) : (
           <div className="table-scroll">
             <table className="data-table members-table artists-table">
-              <thead><tr><th>No.</th><th>Avatar</th><th>Artist</th><th>Account</th><th>Created</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>STT</th><th>Ảnh đại diện</th><th>Nghệ sĩ</th><th>Tài khoản</th><th>Ngày tạo</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
               <tbody>
                 {visibleArtists.map((artist, index) => (
                   <tr key={artist.id}>
@@ -261,77 +262,77 @@ function ArtistsPage() {
                           {/* <Avatar name={artist.accountStageName ?? artist.username ?? 'Member'} src={artist.accountAvatarUrl ?? undefined} size="sm" /> */}
                           <span>
                             {/* <strong>{artist.accountStageName ?? (artist.username ? `@${artist.username}` : 'Member')}</strong> */}
-                            <small>{artist.avatarPath && artist.avatarPath === artist.accountAvatarRef ? 'Shared artist avatar' : artist.username ? `@${artist.username}` : 'HNC member'}</small>
+                            <small>{artist.avatarPath && artist.avatarPath === artist.accountAvatarRef ? 'Dùng chung ảnh đại diện nghệ sĩ' : artist.username ? `@${artist.username}` : 'Thành viên HNC'}</small>
                           </span>
                         </div>
-                      ) : <span className="empty-note">Not linked yet</span>}
+                      ) : <span className="empty-note">Chưa liên kết</span>}
                     </td>
-                    <td>{format(parseISO(artist.createdAt), 'MMM d, yyyy')}</td>
-                    <td><span className={`member-status member-${artist.status}`}><i />{artist.status === 'active' ? 'Active' : 'Inactive'}</span></td>
+                    <td>{format(parseISO(artist.createdAt), 'dd/MM/yyyy')}</td>
+                    <td><span className={`member-status member-${artist.status}`}><i />{artist.status === 'active' ? 'Đang hoạt động' : 'Không hoạt động'}</span></td>
                     <td>
                       <div className="row-actions">
-                        {canEdit && <button className="icon-button" aria-label={`Edit ${artist.stageName}`} onClick={() => openEdit(artist)}><Pencil size={15} /></button>}
-                        {canChangeStatus && <button className="icon-button" aria-label={`${artist.status === 'active' ? 'Deactivate' : 'Reactivate'} ${artist.stageName}`} onClick={() => void toggleStatus(artist)} disabled={statusMutation.isPending}>{artist.status === 'active' ? <UserRoundX size={16} /> : <UserRound size={16} />}</button>}
-                        {canChangeStatus && <button className="icon-button action-delete" aria-label={`Delete ${artist.stageName}`} onClick={() => setDeleting(artist)}><Trash2 size={15} /></button>}
+                        {canEdit && <button className="icon-button" aria-label={`Chỉnh sửa ${artist.stageName}`} onClick={() => openEdit(artist)}><Pencil size={15} /></button>}
+                        {canChangeStatus && <button className="icon-button" aria-label={`${artist.status === 'active' ? 'Vô hiệu hóa' : 'Kích hoạt lại'} ${artist.stageName}`} onClick={() => void toggleStatus(artist)} disabled={statusMutation.isPending}>{artist.status === 'active' ? <UserRoundX size={16} /> : <UserRound size={16} />}</button>}
+                        {canChangeStatus && <button className="icon-button action-delete" aria-label={`Xóa ${artist.stageName}`} onClick={() => setDeleting(artist)}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {!visibleArtists.length && <div className="table-state">{artists.length ? 'No artists match your search.' : 'No artists have been added yet.'}</div>}
+            {!visibleArtists.length && <div className="table-state">{artists.length ? 'Không tìm thấy nghệ sĩ phù hợp với nội dung tìm kiếm.' : 'Chưa có nghệ sĩ nào được thêm.'}</div>}
           </div>
         )}
-        {!isLoading && !isError && <div className="table-footer"><span>{visibleArtists.length} of {artists.length} artists</span></div>}
+        {!isLoading && !isError && <div className="table-footer"><span>{visibleArtists.length} / {artists.length} nghệ sĩ</span></div>}
       </section>
       {formOpen && (
-        <Modal title={editing ? 'Edit Artist' : 'Add Artist'} description="An artist can be added to PJs before their account exists." onClose={closeForm}>
+        <Modal title={editing ? 'Chỉnh sửa nghệ sĩ' : 'Thêm nghệ sĩ'} description="Bạn có thể thêm nghệ sĩ vào các PJ ngay cả khi họ chưa có tài khoản." onClose={closeForm}>
           <form className="modal-form" onSubmit={(event) => void saveArtist(event)}>
             <label className="form-field">
-              <span>Stage Name</span>
-              <input className="field-control" value={stageName} onChange={(event) => setStageName(event.target.value)} autoFocus required maxLength={100} placeholder="Enter stage name" />
+              <span>Nghệ danh</span>
+              <input className="field-control" value={stageName} onChange={(event) => setStageName(event.target.value)} autoFocus required maxLength={100} placeholder="Nhập nghệ danh" />
             </label>
             <label className="form-field">
-              <span>Status</span>
+              <span>Trạng thái</span>
               <select
                 className="field-control"
                 value={status}
                 onChange={(event) => setStatus(event.target.value as MemberStatus)}
                 disabled={!canChangeStatus && !canEdit}
               >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="inactive">Không hoạt động</option>
               </select>
-              <small>Inactive artists stay in existing PJs but cannot be added to new ones.</small>
+              <small>Nghệ sĩ không hoạt động vẫn được giữ trong các PJ hiện tại nhưng không thể được thêm vào PJ mới.</small>
             </label>
             {canEdit && (
               <div className="form-field">
-                <span>Artist avatar</span>
+                <span>Ảnh đại diện nghệ sĩ</span>
                 <div className="artist-avatar-editor">
                   <Avatar
-                    name={stageName || 'Artist'}
+                    name={stageName || 'Nghệ sĩ'}
                     src={avatarPreviewUrl ?? (removeAvatar ? undefined : editing?.avatarUrl ?? undefined)}
                     size="lg"
                   />
                   <div className="artist-avatar-controls">
                     <label className="button button-outline artist-avatar-upload">
-                      {avatarFile ? 'Choose another image' : editing?.avatarUrl && !removeAvatar ? 'Replace image' : 'Upload image'}
+                      {avatarFile ? 'Chọn ảnh khác' : editing?.avatarUrl && !removeAvatar ? 'Thay ảnh đại diện' : 'Tải ảnh lên'}
                       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectAvatar} />
                     </label>
-                    {avatarFile && <button type="button" className="button button-outline" onClick={clearAvatarSelection}>Clear selected file</button>}
-                    {!avatarFile && editing?.avatarPath && !removeAvatar && <button type="button" className="button button-outline" onClick={() => setRemoveAvatar(true)}>Remove avatar</button>}
-                    {removeAvatar && <button type="button" className="button button-outline" onClick={() => setRemoveAvatar(false)}>Undo remove</button>}
-                    <small>JPG, PNG, or WebP. Maximum 5 MB.</small>
+                    {avatarFile && <button type="button" className="button button-outline" onClick={clearAvatarSelection}>Bỏ chọn ảnh</button>}
+                    {!avatarFile && editing?.avatarPath && !removeAvatar && <button type="button" className="button button-outline" onClick={() => setRemoveAvatar(true)}>Xóa ảnh đại diện</button>}
+                    {removeAvatar && <button type="button" className="button button-outline" onClick={() => setRemoveAvatar(false)}>Hoàn tác xóa ảnh</button>}
+                    <small>Định dạng JPG, PNG hoặc WebP. Dung lượng tối đa 5 MB.</small>
                   </div>
                 </div>
                 {avatarError && <small className="field-error">{avatarError}</small>}
-                {avatarMutation.isPending && <small>Uploading and synchronizing the shared account avatar…</small>}
+                {avatarMutation.isPending && <small>Đang tải ảnh lên và đồng bộ ảnh đại diện với tài khoản…</small>}
               </div>
             )}
             <div className="modal-actions">
-              <button type="button" className="button button-outline" onClick={closeForm} disabled={createMutation.isPending || updateMutation.isPending || avatarMutation.isPending}>Cancel</button>
+              <button type="button" className="button button-outline" onClick={closeForm} disabled={createMutation.isPending || updateMutation.isPending || avatarMutation.isPending}>Hủy</button>
               <button type="submit" className="button button-primary" disabled={createMutation.isPending || updateMutation.isPending || avatarMutation.isPending || !stageName.trim() || Boolean(avatarError)}>
-                {createMutation.isPending || updateMutation.isPending || avatarMutation.isPending ? 'Saving…' : editing ? 'Save Changes' : 'Add Artist'}
+                {createMutation.isPending || updateMutation.isPending || avatarMutation.isPending ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Thêm nghệ sĩ'}
               </button>
             </div>
           </form>
@@ -339,8 +340,8 @@ function ArtistsPage() {
       )}
       {deleting && (
         <ConfirmDialog
-          title="Delete this artist?"
-          message={`“${deleting.stageName}” can only be deleted if no account or project is linked. Otherwise, deactivate the artist to preserve history.`}
+          title="Xóa nghệ sĩ này?"
+          message={`Chỉ có thể xóa “${deleting.stageName}” khi không có tài khoản hoặc PJ nào liên kết với nghệ sĩ này. Nếu đang có liên kết, hãy chuyển nghệ sĩ sang trạng thái không hoạt động để bảo toàn dữ liệu lịch sử.`}
           onCancel={() => setDeleting(null)}
           onConfirm={() => void removeArtist()}
           busy={deleteMutation.isPending}

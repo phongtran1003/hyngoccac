@@ -1,3 +1,4 @@
+
 import { useQuery } from '@tanstack/react-query'
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { Activity, ArrowUpRight, CircleCheck, Clock3, Music2, Users } from 'lucide-react'
@@ -26,7 +27,7 @@ function DashboardHome() {
   })
 
   if (projectsQuery.isError || membersQuery.isError) {
-    return <p className="page-error">Some dashboard information could not be loaded. Refresh and try again.</p>
+    return <p className="page-error">Không thể tải một số thông tin tổng quan. Vui lòng tải lại trang và thử lại.</p>
   }
 
   const projects = projectsQuery.data ?? []
@@ -38,9 +39,9 @@ function DashboardHome() {
     <div className="dashboard-page">
       <div className="welcome-panel">
         <div>
-          <span className="section-eyebrow">YOUR Hy Ngọc Các</span>
-          <h1>Good to see you, {user?.stageName ?? 'there'} <span aria-hidden="true">✦</span></h1>
-          <p>Here’s what’s happening with your Hy Ngọc Các today.</p>
+          <span className="section-eyebrow">HY NGỌC CÁC CỦA BẠN</span>
+          <h1>Rất vui được gặp bạn, {user?.stageName ?? 'bạn'} <span aria-hidden="true">✦</span></h1>
+          <p>Đây là những gì đang diễn ra với Hy Ngọc Các của bạn hôm nay.</p>
         </div>
         <div className="welcome-art" aria-hidden="true">
           <Music2 size={26} />
@@ -49,24 +50,24 @@ function DashboardHome() {
         </div>
       </div>
 
-      <section className="stat-grid" aria-label="Workspace overview">
+      <section className="stat-grid" aria-label="Tổng quan hoạt động">
         <article className="stat-card">
           <span className="stat-icon stat-violet"><Music2 size={19} /></span>
-          <div className="stat-label">Projects in motion</div>
+          <div className="stat-label">Dự án đang triển khai</div>
           <strong>{projectsQuery.isLoading ? '—' : activeProjects}</strong>
-          <span className="stat-note">Across your house</span>
+          <span className="stat-note">Trong toàn bộ nhà</span>
         </article>
         <article className="stat-card">
           <span className="stat-icon stat-peach"><Users size={19} /></span>
-          <div className="stat-label">Active members</div>
+          <div className="stat-label">Thành viên đang hoạt động</div>
           <strong>{membersQuery.isLoading ? '—' : activeMembers}</strong>
-          <span className="stat-note">Making music together</span>
+          <span className="stat-note">Cùng nhau làm nhạc</span>
         </article>
         <article className="stat-card">
           <span className="stat-icon stat-green"><CircleCheck size={19} /></span>
-          <div className="stat-label">Finished songs</div>
+          <div className="stat-label">Bài hát đã hoàn thành</div>
           <strong>{projectsQuery.isLoading ? '—' : projects.length - activeProjects}</strong>
-          <span className="stat-note">Ready to celebrate</span>
+          <span className="stat-note">Sẵn sàng ra mắt</span>
         </article>
       </section>
 
@@ -74,16 +75,16 @@ function DashboardHome() {
         <article className="dashboard-card chart-card">
           <div className="card-heading">
             <div>
-              <h2>Creative rhythm</h2>
-              <p>Projects updated over the last 7 days</p>
+              <h2>Nhịp điệu sáng tạo</h2>
+              <p>Số dự án được cập nhật trong 7 ngày qua</p>
             </div>
             <span className="card-heading-icon"><Activity size={17} /></span>
           </div>
           <div className="chart-area">
             {projectsQuery.isLoading ? (
-              <div className="chart-empty-state">Loading project updates…</div>
+              <div className="chart-empty-state">Đang tải dữ liệu cập nhật dự án…</div>
             ) : chartData.every((day) => day.projects === 0) ? (
-              <div className="chart-empty-state">No projects updated in the last 7 days.</div>
+              <div className="chart-empty-state">Không có dự án nào được cập nhật trong 7 ngày qua.</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData} margin={{ left: -18, right: 4, top: 8, bottom: 0 }}>
@@ -99,7 +100,7 @@ function DashboardHome() {
                     contentStyle={{ background: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 10 }}
                     labelStyle={{ color: 'var(--text)' }}
                   />
-                  <Area type="monotone" dataKey="projects" name="Updated projects" stroke="#7466c2" strokeWidth={2.5} fill="url(#activityFill)" />
+                  <Area type="monotone" dataKey="projects" name="Dự án được cập nhật" stroke="#7466c2" strokeWidth={2.5} fill="url(#activityFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -109,8 +110,8 @@ function DashboardHome() {
         <article className="dashboard-card next-up-card">
           <div className="card-heading">
             <div>
-              <h2>On the horizon</h2>
-              <p>Deadlines coming up</p>
+              <h2>Sắp tới</h2>
+              <p>Các hạn chót đang đến gần</p>
             </div>
             <Clock3 size={18} className="muted-icon" />
           </div>
@@ -124,13 +125,13 @@ function DashboardHome() {
                   <span className="upcoming-mark"><Music2 size={15} /></span>
                   <div className="upcoming-copy">
                     <strong>{project.songName}</strong>
-                    <span>{format(parseISO(project.deadline), 'MMM d, yyyy')}</span>
+                    <span>{format(parseISO(project.deadline), 'dd/MM/yyyy')}</span>
                   </div>
                   <ArrowUpRight size={15} className="muted-icon" />
                 </div>
               ))}
             {!projects.some((project) => getProjectStatus(project) === 'in-progress') && (
-              <p className="empty-note">No upcoming deadlines right now.</p>
+              <p className="empty-note">Hiện chưa có hạn chót nào sắp đến.</p>
             )}
           </div>
         </article>
@@ -139,13 +140,13 @@ function DashboardHome() {
       <section className="dashboard-card activity-card">
         <div className="card-heading">
           <div>
-            <h2>Recent activity</h2>
-            <p>A few things your house has been up to</p>
+            <h2>Hoạt động gần đây</h2>
+            <p>Những hoạt động mới nhất của các thành viên trong nhà</p>
           </div>
-          <span className="activity-count">Latest 5</span>
+          <span className="activity-count">5 hoạt động mới nhất</span>
         </div>
         {activitiesQuery.isLoading ? (
-          <div className="activity-list" aria-label="Loading recent activity" aria-busy="true">
+          <div className="activity-list" aria-label="Đang tải hoạt động gần đây" aria-busy="true">
             {Array.from({ length: 5 }, (_, index) => (
               <div className="activity-loading-row" key={index}>
                 <span className="activity-skeleton-avatar" />
@@ -156,8 +157,8 @@ function DashboardHome() {
           </div>
         ) : activitiesQuery.isError ? (
           <div className="activity-state is-error" role="alert">
-            <p>Could not load recent activity.</p>
-            <button type="button" className="button button-outline" onClick={() => void activitiesQuery.refetch()}>Retry</button>
+            <p>Không thể tải danh sách hoạt động gần đây.</p>
+            <button type="button" className="button button-outline" onClick={() => void activitiesQuery.refetch()}>Thử lại</button>
           </div>
         ) : activitiesQuery.data?.length ? (
           <div className="activity-list">
@@ -176,7 +177,7 @@ function DashboardHome() {
             })}
           </div>
         ) : (
-          <div className="activity-state">No activity yet. New project and member updates will appear here.</div>
+          <div className="activity-state">Chưa có hoạt động nào. Các cập nhật dự án và thành viên mới sẽ xuất hiện tại đây.</div>
         )}
       </section>
     </div>
@@ -194,32 +195,32 @@ function ActivityTypeIcon({ item }: { item: ActivityItem }) {
 
 function ActivityDescription({ item }: { item: ActivityItem }) {
   const actor = item.actorName
-  const entityName = metadataText(item, 'entity_name') ?? item.description ?? 'a record'
-  const memberName = metadataText(item, 'member_name') ?? 'a member'
+  const entityName = metadataText(item, 'entity_name') ?? item.description ?? 'một bản ghi'
+  const memberName = metadataText(item, 'member_name') ?? 'một thành viên'
 
   switch (item.action) {
     case 'project_created':
-      return <p><strong>{actor}</strong> created project <b>{entityName}</b>.</p>
+      return <p><strong>{actor}</strong> đã tạo dự án <b>{entityName}</b>.</p>
     case 'project_updated':
-      return <p><strong>{actor}</strong> updated project <b>{entityName}</b>.</p>
+      return <p><strong>{actor}</strong> đã cập nhật dự án <b>{entityName}</b>.</p>
     case 'project_progress_updated':
-      return <p><strong>{actor}</strong> updated progress on <b>{entityName}</b> ({metadataText(item, 'old_progress') ?? '?'}% → {metadataText(item, 'new_progress') ?? '?'}%).</p>
+      return <p><strong>{actor}</strong> đã cập nhật tiến độ <b>{entityName}</b> ({metadataText(item, 'old_progress') ?? '?'}% → {metadataText(item, 'new_progress') ?? '?'}%).</p>
     case 'project_completed':
-      return <p><strong>{actor}</strong> completed project <b>{entityName}</b>.</p>
+      return <p><strong>{actor}</strong> đã hoàn thành dự án <b>{entityName}</b>.</p>
     case 'project_deadline_changed':
-      return <p><strong>{actor}</strong> changed the deadline for <b>{entityName}</b>.</p>
+      return <p><strong>{actor}</strong> đã thay đổi hạn chót của dự án <b>{entityName}</b>.</p>
     case 'project_member_added':
-      return <p><strong>{actor}</strong> added <b>{memberName}</b> to <b>{entityName}</b>.</p>
+      return <p><strong>{actor}</strong> đã thêm <b>{memberName}</b> vào dự án <b>{entityName}</b>.</p>
     case 'project_member_removed':
-      return <p><strong>{actor}</strong> removed <b>{memberName}</b> from <b>{entityName}</b>.</p>
+      return <p><strong>{actor}</strong> đã xóa <b>{memberName}</b> khỏi dự án <b>{entityName}</b>.</p>
     case 'member_joined':
-      return <p><strong>{actor}</strong> joined the house.</p>
+      return <p><strong>{actor}</strong> đã tham gia Hy Ngọc Các.</p>
     case 'member_profile_updated':
-      return <p><strong>{actor}</strong> updated the profile for <b>{entityName}</b>.</p>
+      return <p><strong>{actor}</strong> đã cập nhật hồ sơ của <b>{entityName}</b>.</p>
     case 'member_role_changed':
-      return <p><strong>{actor}</strong> changed the role for <b>{entityName}</b> to {metadataText(item, 'new_role') ?? 'a new role'}.</p>
+      return <p><strong>{actor}</strong> đã thay đổi vai trò của <b>{entityName}</b> thành {metadataText(item, 'new_role') ?? 'vai trò mới'}.</p>
     case 'member_status_changed':
-      return <p><strong>{actor}</strong> changed <b>{entityName}</b> to {metadataText(item, 'new_status') ?? 'a new status'}.</p>
+      return <p><strong>{actor}</strong> đã thay đổi trạng thái của <b>{entityName}</b> thành {metadataText(item, 'new_status') ?? 'trạng thái mới'}.</p>
     default:
       return null
   }

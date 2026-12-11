@@ -1,5 +1,7 @@
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
+import { vi } from 'date-fns/locale'
 import { CalendarDays, ChevronRight, Music2, Pencil, Plus, Search, Trash2, Users, Vote } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -42,6 +44,31 @@ interface MonthCardData {
   ongoingSongs: number
 }
 
+const monthNames = [
+  'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
+  'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8',
+  'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
+]
+
+function monthStatusLabel(status: VoteMonthStatus) {
+  const labels: Record<VoteMonthStatus, string> = {
+    planning: 'Đang lên kế hoạch',
+    open: 'Đang mở',
+    closed: 'Đã đóng',
+  }
+  return labels[status] ?? status
+}
+
+function songStatusLabel(status: VoteSongStatus) {
+  const labels: Record<VoteSongStatus, string> = {
+    planning: 'Đang lên kế hoạch',
+    voting: 'Đang bình chọn',
+    completed: 'Đã hoàn thành',
+    cancelled: 'Đã hủy',
+  }
+  return labels[status] ?? status
+}
+
 function VoteStatisticsPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -50,10 +77,12 @@ function VoteStatisticsPage() {
   const canCreate = hasPermission(user, 'vote_statistics', 'create')
   const canEdit = hasPermission(user, 'vote_statistics', 'edit')
   const canDelete = hasPermission(user, 'vote_statistics', 'delete')
+
   const { data: voteMonths = [], isLoading, isError, error } = useQuery({
     queryKey: ['vote-statistics'],
     queryFn: listVoteStatistics,
   })
+
   const [search, setSearch] = useState('')
   const [yearFilter, setYearFilter] = useState('all')
   const [monthForm, setMonthForm] = useState<VoteMonth | 'new' | null>(null)
@@ -65,7 +94,11 @@ function VoteStatisticsPage() {
   const [removingParticipation, setRemovingParticipation] = useState<VoteStatisticsArtist | null>(null)
 
   const cards = useMemo(() => buildMonthCards(voteMonths), [voteMonths])
-  const years = useMemo(() => [...new Set(cards.map((card) => String(card.month.year)))].sort().reverse(), [cards])
+  const years = useMemo(
+    () => [...new Set(cards.map((card) => String(card.month.year)))].sort().reverse(),
+    [cards],
+  )
+
   const visibleCards = useMemo(() => {
     const query = search.trim().toLowerCase()
     return cards.filter((card) =>
@@ -76,6 +109,7 @@ function VoteStatisticsPage() {
 
   const selectedCard = monthKey ? cards.find((card) => card.key === monthKey) : null
   const selectedSong = selectedCard?.month.songs.find((song) => song.id === songId) ?? null
+
   const totalSongs = voteMonths.reduce((sum, month) => sum + month.songs.length, 0)
   const totalVotes = voteMonths.reduce((sum, month) =>
     sum + month.songs.reduce((monthSum, song) => monthSum + song.voteCount, 0), 0)
@@ -87,16 +121,23 @@ function VoteStatisticsPage() {
   }
 
   const monthMutation = useMutation({
-    mutationFn: async (input: { id?: string; month: number; year: number; description: string; status: VoteMonthStatus }) =>
-      input.id
-        ? updateVoteMonth(input.id, input)
-        : createVoteMonth(input),
+    mutationFn: async (input: {
+      id?: string
+      month: number
+      year: number
+      description: string
+      status: VoteMonthStatus
+    }) => input.id
+      ? updateVoteMonth(input.id, input)
+      : createVoteMonth(input),
     onSuccess: async () => {
       await invalidate()
       setMonthForm(null)
-      toast.success('Vote month saved.')
+      toast.success('Đã lưu tháng bình chọn thành công.')
     },
-    onError: (mutationError) => toast.error(mutationError instanceof Error ? mutationError.message : 'Could not save the vote month.'),
+    onError: (mutationError) => toast.error(
+      mutationError instanceof Error ? mutationError.message : 'Không thể lưu tháng bình chọn.',
+    ),
   })
 
   const deleteMonthMutation = useMutation({
@@ -105,9 +146,11 @@ function VoteStatisticsPage() {
       await invalidate()
       setDeletingMonth(null)
       navigate('/dashboard/vote-statistics', { replace: true })
-      toast.success('Vote month deleted.')
+      toast.success('Đã xóa tháng bình chọn.')
     },
-    onError: (mutationError) => toast.error(mutationError instanceof Error ? mutationError.message : 'Could not delete the vote month.'),
+    onError: (mutationError) => toast.error(
+      mutationError instanceof Error ? mutationError.message : 'Không thể xóa tháng bình chọn.',
+    ),
   })
 
   const songMutation = useMutation({
@@ -127,9 +170,11 @@ function VoteStatisticsPage() {
     onSuccess: async () => {
       await invalidate()
       setSongForm(null)
-      toast.success('Vote song saved.')
+      toast.success('Đã lưu bài hát thành công.')
     },
-    onError: (mutationError) => toast.error(mutationError instanceof Error ? mutationError.message : 'Could not save the vote song.'),
+    onError: (mutationError) => toast.error(
+      mutationError instanceof Error ? mutationError.message : 'Không thể lưu bài hát.',
+    ),
   })
 
   const deleteSongMutation = useMutation({
@@ -138,17 +183,25 @@ function VoteStatisticsPage() {
       await invalidate()
       setDeletingSong(null)
       if (selectedCard) navigate(`/dashboard/vote-statistics/${selectedCard.key}`)
-      toast.success('Vote song deleted.')
+      toast.success('Đã xóa bài hát.')
     },
-    onError: (mutationError) => toast.error(mutationError instanceof Error ? mutationError.message : 'Could not delete the vote song.'),
+    onError: (mutationError) => toast.error(
+      mutationError instanceof Error ? mutationError.message : 'Không thể xóa bài hát.',
+    ),
   })
 
   const participationMutation = useMutation({
-    mutationFn: async (input: { type: 'add'; songId: string; artistIds: string[]; role: string; status: string }
+    mutationFn: async (input:
+      | { type: 'add'; songId: string; artistIds: string[]; role: string; status: string }
       | { type: 'edit'; id: string; role: string; status: string }
-      | { type: 'remove'; id: string }) => {
-      if (input.type === 'add') return addVoteSongArtists(input.songId, input.artistIds, input.role, input.status)
-      if (input.type === 'edit') return updateVoteSongArtist(input.id, input.role, input.status)
+      | { type: 'remove'; id: string }
+    ) => {
+      if (input.type === 'add') {
+        return addVoteSongArtists(input.songId, input.artistIds, input.role, input.status)
+      }
+      if (input.type === 'edit') {
+        return updateVoteSongArtist(input.id, input.role, input.status)
+      }
       return removeVoteSongArtist(input.id)
     },
     onSuccess: async () => {
@@ -156,35 +209,37 @@ function VoteStatisticsPage() {
       setAddingArtists(null)
       setEditingParticipation(null)
       setRemovingParticipation(null)
-      toast.success('Artist participation updated.')
+      toast.success('Đã cập nhật danh sách nghệ sĩ tham gia.')
     },
-    onError: (mutationError) => toast.error(mutationError instanceof Error ? mutationError.message : 'Could not update artist participation.'),
+    onError: (mutationError) => toast.error(
+      mutationError instanceof Error ? mutationError.message : 'Không thể cập nhật nghệ sĩ tham gia.',
+    ),
   })
 
   return (
     <div className="dashboard-page">
       <PageHeader
-        title="Vote Statistics"
-        subtitle="Track monthly votes, songs, and participating artists across Hy Ngọc Các."
+        title="Thống kê bình chọn"
+        subtitle="Theo dõi lượt bình chọn, bài hát và nghệ sĩ tham gia hằng tháng tại Hy Ngọc Các."
         actions={canCreate ? (
           <button type="button" className="button button-primary" onClick={() => setMonthForm('new')}>
-            <Plus size={17} /> Add Month
+            <Plus size={17} /> Thêm tháng
           </button>
         ) : undefined}
       />
 
       <div className="vote-summary-grid">
-        <SummaryCard icon={<Music2 size={18} />} label="Total songs" value={totalSongs} />
-        <SummaryCard icon={<Vote size={18} />} label="Total votes" value={totalVotes} />
-        <SummaryCard icon={<Users size={18} />} label="Participating artists" value={totalArtists} />
-        <SummaryCard icon={<CalendarDays size={18} />} label="Months" value={voteMonths.length} />
+        <SummaryCard icon={<Music2 size={18} />} label="Tổng số bài hát" value={totalSongs} />
+        <SummaryCard icon={<Vote size={18} />} label="Tổng lượt bình chọn" value={totalVotes} />
+        <SummaryCard icon={<Users size={18} />} label="Nghệ sĩ tham gia" value={totalArtists} />
+        <SummaryCard icon={<CalendarDays size={18} />} label="Số tháng" value={voteMonths.length} />
       </div>
 
       {isLoading ? (
-        <div className="data-card vote-state">Loading vote statistics…</div>
+        <div className="data-card vote-state">Đang tải dữ liệu bình chọn…</div>
       ) : isError ? (
         <div className="data-card vote-state is-error">
-          {error instanceof Error ? error.message : 'Could not load vote statistics. Refresh to try again.'}
+          {error instanceof Error ? error.message : 'Không thể tải dữ liệu bình chọn. Vui lòng tải lại trang.'}
         </div>
       ) : (
         <>
@@ -224,41 +279,77 @@ function VoteStatisticsPage() {
               <div className="table-toolbar">
                 <label className="toolbar-search">
                   <Search size={17} />
-                  <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search month or year" aria-label="Search vote months" />
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Tìm kiếm tháng hoặc năm"
+                    aria-label="Tìm kiếm tháng bình chọn"
+                  />
                 </label>
                 <div className="toolbar-filters">
                   <label className="filter-control">
                     <CalendarDays size={15} />
-                    <select aria-label="Filter by year" value={yearFilter} onChange={(event) => setYearFilter(event.target.value)}>
-                      <option value="all">All years</option>
+                    <select
+                      aria-label="Lọc theo năm"
+                      value={yearFilter}
+                      onChange={(event) => setYearFilter(event.target.value)}
+                    >
+                      <option value="all">Tất cả các năm</option>
                       {years.map((year) => <option value={year} key={year}>{year}</option>)}
                     </select>
                   </label>
                 </div>
               </div>
+
               {visibleCards.length === 0 ? (
-                <div className="vote-state">No monthly vote data found.</div>
+                <div className="vote-state">Không tìm thấy dữ liệu bình chọn theo tháng.</div>
               ) : (
                 <div className="vote-month-grid">
                   {visibleCards.map((card) => (
                     <article className="vote-month-card" key={card.id}>
-                      <button type="button" className="vote-month-open" onClick={() => navigate(`/dashboard/vote-statistics/${card.key}`)}>
+                      <button
+                        type="button"
+                        className="vote-month-open"
+                        onClick={() => navigate(`/dashboard/vote-statistics/${card.key}`)}
+                      >
                         <div className="vote-month-heading">
-                          <div><span>{card.month.status}</span><strong>{card.label}</strong></div>
+                          <div>
+                            <span>{monthStatusLabel(card.month.status)}</span>
+                            <strong>{card.label}</strong>
+                          </div>
                           <ChevronRight size={18} />
                         </div>
                         <div className="vote-month-stats">
-                          <Stat label="Songs" value={card.month.songs.length} />
-                          <Stat label="Votes" value={card.totalVotes} />
-                          <Stat label="Artists" value={card.participatingArtists} />
-                          <Stat label="Completed" value={card.completedSongs} />
-                          <Stat label="Ongoing" value={card.ongoingSongs} />
+                          <Stat label="Bài hát" value={card.month.songs.length} />
+                          <Stat label="Lượt bình chọn" value={card.totalVotes} />
+                          <Stat label="Nghệ sĩ" value={card.participatingArtists} />
+                          <Stat label="Đã hoàn thành" value={card.completedSongs} />
+                          <Stat label="Đang thực hiện" value={card.ongoingSongs} />
                         </div>
                       </button>
+
                       {(canEdit || canDelete) && (
                         <div className="row-actions vote-card-actions">
-                          {canEdit && <button type="button" className="icon-button" aria-label={`Edit ${card.label}`} onClick={() => setMonthForm(card.month)}><Pencil size={15} /></button>}
-                          {canDelete && <button type="button" className="icon-button action-delete" aria-label={`Delete ${card.label}`} onClick={() => setDeletingMonth(card.month)}><Trash2 size={15} /></button>}
+                          {canEdit && (
+                            <button
+                              type="button"
+                              className="icon-button"
+                              aria-label={`Chỉnh sửa ${card.label}`}
+                              onClick={() => setMonthForm(card.month)}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              className="icon-button action-delete"
+                              aria-label={`Xóa ${card.label}`}
+                              onClick={() => setDeletingMonth(card.month)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
                         </div>
                       )}
                     </article>
@@ -275,67 +366,96 @@ function VoteStatisticsPage() {
           month={monthForm === 'new' ? null : monthForm}
           busy={monthMutation.isPending}
           onClose={() => setMonthForm(null)}
-          onSave={(input) => monthMutation.mutate({ ...input, id: monthForm === 'new' ? undefined : monthForm.id })}
+          onSave={(input) => monthMutation.mutate({
+            ...input,
+            id: monthForm === 'new' ? undefined : monthForm.id,
+          })}
         />
       )}
+
       {deletingMonth && (
         <ConfirmDialog
-          title={`Delete ${formatMonth(deletingMonth.month, deletingMonth.year)}?`}
+          title={`Xóa ${formatMonth(deletingMonth.month, deletingMonth.year)}?`}
           message={deletingMonth.songs.length
-            ? `This month contains ${deletingMonth.songs.length} song(s). Deleting it will permanently delete those songs and their artist participation and vote records.`
-            : 'This vote month will be permanently deleted.'}
-          confirmLabel="Delete Month"
+            ? `Tháng này hiện có ${deletingMonth.songs.length} bài hát. Khi xóa, toàn bộ bài hát, thông tin nghệ sĩ tham gia và dữ liệu bình chọn liên quan cũng sẽ bị xóa vĩnh viễn.`
+            : 'Tháng bình chọn này sẽ bị xóa vĩnh viễn.'}
+          confirmLabel="Xóa tháng"
           busy={deleteMonthMutation.isPending}
           onCancel={() => setDeletingMonth(null)}
-          onConfirm={() => deleteMonthMutation.mutate({ id: deletingMonth.id, confirm: deletingMonth.songs.length > 0 })}
+          onConfirm={() => deleteMonthMutation.mutate({
+            id: deletingMonth.id,
+            confirm: deletingMonth.songs.length > 0,
+          })}
         />
       )}
+
       {songForm && (
         <SongFormModal
           month={songForm.month}
           song={songForm.song}
           busy={songMutation.isPending}
           onClose={() => setSongForm(null)}
-          onSave={(input) => songMutation.mutate({ ...input, id: songForm.song?.id })}
+          onSave={(input) => songMutation.mutate({
+            ...input,
+            id: songForm.song?.id,
+          })}
         />
       )}
+
       {deletingSong && (
         <ConfirmDialog
-          title={`Delete ${deletingSong.title}?`}
-          message="This will permanently delete the song, its participating Artist relationships, and any vote records."
-          confirmLabel="Delete Song"
+          title={`Xóa bài hát ${deletingSong.title}?`}
+          message="Bài hát, danh sách nghệ sĩ tham gia và toàn bộ dữ liệu bình chọn liên quan sẽ bị xóa vĩnh viễn."
+          confirmLabel="Xóa bài hát"
           busy={deleteSongMutation.isPending}
           onCancel={() => setDeletingSong(null)}
           onConfirm={() => deleteSongMutation.mutate(deletingSong.id)}
         />
       )}
+
       {addingArtists && (
         <AddArtistsModal
           song={addingArtists}
           busy={participationMutation.isPending}
           onClose={() => setAddingArtists(null)}
           onSave={(artistIds) =>
-            participationMutation.mutate({ type: 'add', songId: addingArtists.id, artistIds, role: '', status: '' })}
+            participationMutation.mutate({
+              type: 'add',
+              songId: addingArtists.id,
+              artistIds,
+              role: '',
+              status: '',
+            })}
         />
       )}
+
       {editingParticipation && (
         <ParticipationFormModal
           artist={editingParticipation}
           busy={participationMutation.isPending}
           onClose={() => setEditingParticipation(null)}
           onSave={(role, status) => editingParticipation.participationId &&
-            participationMutation.mutate({ type: 'edit', id: editingParticipation.participationId, role, status })}
+            participationMutation.mutate({
+              type: 'edit',
+              id: editingParticipation.participationId,
+              role,
+              status,
+            })}
         />
       )}
+
       {removingParticipation && (
         <ConfirmDialog
-          title={`Remove ${removingParticipation.stageName}?`}
-          message="The Artist will be removed from this song only. Their existing Artist record will not be deleted."
-          confirmLabel="Remove Artist"
+          title={`Xóa ${removingParticipation.stageName} khỏi bài hát?`}
+          message="Nghệ sĩ chỉ bị xóa khỏi danh sách tham gia bài hát này. Hồ sơ nghệ sĩ hiện có sẽ không bị xóa."
+          confirmLabel="Xóa nghệ sĩ"
           busy={participationMutation.isPending}
           onCancel={() => setRemovingParticipation(null)}
           onConfirm={() => removingParticipation.participationId &&
-            participationMutation.mutate({ type: 'remove', id: removingParticipation.participationId })}
+            participationMutation.mutate({
+              type: 'remove',
+              id: removingParticipation.participationId,
+            })}
         />
       )}
     </div>
@@ -352,7 +472,12 @@ function SummaryCard({ icon, label, value }: { icon: ReactNode; label: string; v
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
-  return <div className="vote-stat"><strong>{value}</strong><span>{label}</span></div>
+  return (
+    <div className="vote-stat">
+      <strong>{value}</strong>
+      <span>{label}</span>
+    </div>
+  )
 }
 
 function MonthDetail({
@@ -382,6 +507,7 @@ function MonthDetail({
 }) {
   const [songSearch, setSongSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | VoteSongStatus>('all')
+
   const visibleSongs = month.month.songs
     .filter((song) => statusFilter === 'all' || song.status === statusFilter)
     .filter((song) => song.title.toLowerCase().includes(songSearch.trim().toLowerCase()))
@@ -390,61 +516,142 @@ function MonthDetail({
   return (
     <section className="data-card vote-detail-card">
       <div className="vote-breadcrumb">
-        <button type="button" onClick={onBack}>Vote Statistics</button>
+        <button type="button" onClick={onBack}>Thống kê bình chọn</button>
         <span>/</span><strong>{month.label}</strong>
       </div>
+
       <div className="vote-detail-heading">
         <div>
-          <span>{month.month.status}</span>
+          <span>{monthStatusLabel(month.month.status)}</span>
           <h2>{month.label}</h2>
         </div>
         <div className="vote-detail-actions">
-          {canEdit && <button type="button" className="button button-outline" onClick={onEditMonth}><Pencil size={15} /> Edit Month</button>}
-          {canDelete && <button type="button" className="icon-button action-delete" aria-label="Delete month" onClick={onDeleteMonth}><Trash2 size={15} /></button>}
-          {canCreate && <button type="button" className="button button-primary" onClick={onAddSong}><Plus size={15} /> Add Song</button>}
+          {canEdit && (
+            <button type="button" className="button button-outline" onClick={onEditMonth}>
+              <Pencil size={15} /> Chỉnh sửa tháng
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              className="icon-button action-delete"
+              aria-label="Xóa tháng"
+              onClick={onDeleteMonth}
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+          {canCreate && (
+            <button type="button" className="button button-primary" onClick={onAddSong}>
+              <Plus size={15} /> Thêm bài hát
+            </button>
+          )}
         </div>
       </div>
+
       <div className="vote-detail-stats">
-        <Stat label="Songs" value={month.month.songs.length} />
-        <Stat label="Votes" value={month.totalVotes} />
-        <Stat label="Artists" value={month.participatingArtists} />
-        <Stat label="Completed" value={month.completedSongs} />
+        <Stat label="Bài hát" value={month.month.songs.length} />
+        <Stat label="Lượt bình chọn" value={month.totalVotes} />
+        <Stat label="Nghệ sĩ" value={month.participatingArtists} />
+        <Stat label="Đã hoàn thành" value={month.completedSongs} />
       </div>
+
       <div className="table-toolbar vote-song-toolbar">
         <label className="toolbar-search">
           <Search size={17} />
-          <input value={songSearch} onChange={(event) => setSongSearch(event.target.value)} placeholder="Search songs" />
+          <input
+            value={songSearch}
+            onChange={(event) => setSongSearch(event.target.value)}
+            placeholder="Tìm kiếm bài hát"
+          />
         </label>
         <label className="filter-control">
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'all' | VoteSongStatus)}>
-            <option value="all">All statuses</option>
-            <option value="planning">Planning</option>
-            <option value="voting">Voting</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value as 'all' | VoteSongStatus)}
+          >
+            <option value="all">Tất cả trạng thái</option>
+            <option value="planning">Đang lên kế hoạch</option>
+            <option value="voting">Đang bình chọn</option>
+            <option value="completed">Đã hoàn thành</option>
+            <option value="cancelled">Đã hủy</option>
           </select>
         </label>
       </div>
+
       <div className="table-scroll">
         <table className="data-table vote-table">
-          <thead><tr><th>Song</th><th>Votes</th><th>Artists</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead>
+            <tr>
+              <th>Bài hát</th>
+              <th>Lượt bình chọn</th>
+              <th>Nghệ sĩ</th>
+              <th>Trạng thái</th>
+              <th><span className="sr-only">Thao tác</span></th>
+            </tr>
+          </thead>
           <tbody>
             {visibleSongs.map((song) => (
               <tr key={song.id}>
-                <td onClick={() => onSongClick(song)}><strong>{song.title}</strong><span className="vote-cell-date">{song.voteDate ? format(parseISO(song.voteDate), 'dd MMM yyyy') : 'Vote date not set'}</span></td>
+                <td onClick={() => onSongClick(song)}>
+                  <strong>{song.title}</strong>
+                  <span className="vote-cell-date">
+                    {song.voteDate
+                      ? format(parseISO(song.voteDate), 'dd/MM/yyyy', { locale: vi })
+                      : 'Chưa có ngày bình chọn'}
+                  </span>
+                </td>
                 <td>{song.voteCount}</td>
                 <td>
                   <div className="artist-preview">
-                    {song.artists.slice(0, 4).map((artist) => <Avatar key={artist.id} name={artist.stageName} src={artist.avatarUrl ?? undefined} size="sm" />)}
-                    {song.artists.length > 4 && <span className="artist-preview-count">+{song.artists.length - 4}</span>}
+                    {song.artists.slice(0, 4).map((artist) => (
+                      <Avatar
+                        key={artist.id}
+                        name={artist.stageName}
+                        src={artist.avatarUrl ?? undefined}
+                        size="sm"
+                      />
+                    ))}
+                    {song.artists.length > 4 && (
+                      <span className="artist-preview-count">+{song.artists.length - 4}</span>
+                    )}
                   </div>
                 </td>
-                <td><span className={`status-badge status-${song.status}`}>{song.status}</span></td>
+                <td>
+                  <span className={`status-badge status-${song.status}`}>
+                    {songStatusLabel(song.status)}
+                  </span>
+                </td>
                 <td>
                   <div className="row-actions">
-                    {canEdit && <button type="button" className="icon-button" aria-label={`Edit ${song.title}`} onClick={() => onEditSong(song)}><Pencil size={15} /></button>}
-                    {canDelete && <button type="button" className="icon-button action-delete" aria-label={`Delete ${song.title}`} onClick={() => onDeleteSong(song)}><Trash2 size={15} /></button>}
-                    <button type="button" className="icon-button" aria-label={`Open ${song.title}`} onClick={() => onSongClick(song)}><ChevronRight size={15} /></button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Chỉnh sửa ${song.title}`}
+                        onClick={() => onEditSong(song)}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className="icon-button action-delete"
+                        aria-label={`Xóa ${song.title}`}
+                        onClick={() => onDeleteSong(song)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={`Xem ${song.title}`}
+                      onClick={() => onSongClick(song)}
+                    >
+                      <ChevronRight size={15} />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -452,7 +659,10 @@ function MonthDetail({
           </tbody>
         </table>
       </div>
-      {!visibleSongs.length && <div className="vote-state">No songs match this view.</div>}
+
+      {!visibleSongs.length && (
+        <div className="vote-state">Không có bài hát nào phù hợp với bộ lọc hiện tại.</div>
+      )}
     </section>
   )
 }
@@ -487,58 +697,121 @@ function SongDetail({
   return (
     <section className="data-card vote-detail-card">
       <div className="vote-breadcrumb">
-        <button type="button" onClick={onOverview}>Vote Statistics</button><span>/</span>
-        <button type="button" onClick={onBack}>{month.label}</button><span>/</span><strong>{song.title}</strong>
+        <button type="button" onClick={onOverview}>Thống kê bình chọn</button>
+        <span>/</span>
+        <button type="button" onClick={onBack}>{month.label}</button>
+        <span>/</span>
+        <strong>{song.title}</strong>
       </div>
+
       <div className="vote-song-header">
         {song.coverUrl
           ? <img className="vote-song-cover-image" src={song.coverUrl} alt="" />
           : <div className="vote-song-cover"><Music2 size={30} /></div>}
+
         <div>
-          <span>Song detail</span>
+          <span>Chi tiết bài hát</span>
           <h2>{song.title}</h2>
           <div className="vote-song-meta">
-            <span>{month.label}</span><span>{song.voteCount} votes</span><span>{song.artists.length} artists</span>
-            <span className={`status-badge status-${song.status}`}>{song.status}</span>
+            <span>{month.label}</span>
+            <span>{song.voteCount} lượt bình chọn</span>
+            <span>{song.artists.length} nghệ sĩ</span>
+            <span className={`status-badge status-${song.status}`}>
+              {songStatusLabel(song.status)}
+            </span>
           </div>
-          {song.originalArtist && <p>Original artist: {song.originalArtist}</p>}
-          {song.voteDate && <p>Vote date: {format(parseISO(song.voteDate), 'dd MMMM yyyy')}</p>}
-          {song.songUrl && <a href={song.songUrl} target="_blank" rel="noreferrer">Open song</a>}
+          {song.originalArtist && <p>Nghệ sĩ gốc: {song.originalArtist}</p>}
+          {song.voteDate && (
+            <p>Ngày bình chọn: {format(parseISO(song.voteDate), 'dd/MM/yyyy', { locale: vi })}</p>
+          )}
+          {song.songUrl && (
+            <a href={song.songUrl} target="_blank" rel="noreferrer">Mở bài hát</a>
+          )}
         </div>
+
         <div className="vote-song-actions">
-          {canEdit && <button type="button" className="button button-outline" onClick={onEditSong}><Pencil size={15} /> Edit Song</button>}
-          {canDelete && <button type="button" className="icon-button action-delete" aria-label="Delete song" onClick={onDeleteSong}><Trash2 size={15} /></button>}
+          {canEdit && (
+            <button type="button" className="button button-outline" onClick={onEditSong}>
+              <Pencil size={15} /> Chỉnh sửa
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              className="icon-button action-delete"
+              aria-label="Xóa bài hát"
+              onClick={onDeleteSong}
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
         </div>
       </div>
+
       <div className="vote-artist-section">
         <div className="vote-section-heading">
-          <h3>Participating artists</h3><span>{song.artists.length}</span>
-          {canCreate && <button type="button" className="button button-primary vote-add-artist" onClick={onAddArtist}><Plus size={15} /> Add Artist</button>}
+          <h3>Nghệ sĩ tham gia</h3>
+          <span>{song.artists.length}</span>
+          {canCreate && (
+            <button
+              type="button"
+              className="button button-primary vote-add-artist"
+              onClick={onAddArtist}
+            >
+              <Plus size={15} /> Thêm nghệ sĩ
+            </button>
+          )}
         </div>
-        {song.artists.length === 0
-          ? <div className="vote-state">No artists are assigned to this song.</div>
-          : (
-            <div className="vote-artist-grid">
-              {song.artists.map((artist) => (
-                <div className="vote-artist-card" key={artist.id}>
-                  <Avatar name={artist.stageName} src={artist.avatarUrl ?? undefined} size="md" />
-                  <div className="vote-artist-copy">
-                    <strong>{artist.stageName}</strong>
-                    {artist.accountStageName && <span>Account: {artist.accountStageName}</span>}
-                    {artist.participationRole && <span>Role: {artist.participationRole}</span>}
-                    {artist.participationStatus && <span>Status: {artist.participationStatus}</span>}
-                    {!artist.participationRole && !artist.participationStatus && <span>{artist.status === 'active' ? 'Active artist' : 'Inactive artist'}</span>}
-                  </div>
-                  {(canEdit || canDelete) && (
-                    <div className="row-actions">
-                      {canEdit && <button type="button" className="icon-button" aria-label={`Edit ${artist.stageName} participation`} onClick={() => onEditArtist(artist)}><Pencil size={14} /></button>}
-                      {canDelete && <button type="button" className="icon-button action-delete" aria-label={`Remove ${artist.stageName}`} onClick={() => onRemoveArtist(artist)}><Trash2 size={14} /></button>}
-                    </div>
+
+        {song.artists.length === 0 ? (
+          <div className="vote-state">Chưa có nghệ sĩ nào tham gia bài hát này.</div>
+        ) : (
+          <div className="vote-artist-grid">
+            {song.artists.map((artist) => (
+              <div className="vote-artist-card" key={artist.id}>
+                <Avatar
+                  name={artist.stageName}
+                  src={artist.avatarUrl ?? undefined}
+                  size="md"
+                />
+                <div className="vote-artist-copy">
+                  <strong>{artist.stageName}</strong>
+                  {artist.accountStageName && <span>Tài khoản: {artist.accountStageName}</span>}
+                  {artist.participationRole && <span>Vai trò: {artist.participationRole}</span>}
+                  {artist.participationStatus && <span>Trạng thái: {artist.participationStatus}</span>}
+                  {!artist.participationRole && !artist.participationStatus && (
+                    <span>{artist.status === 'active' ? 'Nghệ sĩ đang hoạt động' : 'Nghệ sĩ không hoạt động'}</span>
                   )}
                 </div>
-              ))}
-            </div>
-          )}
+
+                {(canEdit || canDelete) && (
+                  <div className="row-actions">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Chỉnh sửa thông tin tham gia của ${artist.stageName}`}
+                        onClick={() => onEditArtist(artist)}
+                      >
+                        <Pencil size={14} />
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className="icon-button action-delete"
+                        aria-label={`Xóa ${artist.stageName} khỏi bài hát`}
+                        onClick={() => onRemoveArtist(artist)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -553,41 +826,89 @@ function MonthFormModal({
   month: VoteMonth | null
   busy: boolean
   onClose: () => void
-  onSave: (input: { month: number; year: number; description: string; status: VoteMonthStatus }) => void
+  onSave: (input: {
+    month: number
+    year: number
+    description: string
+    status: VoteMonthStatus
+  }) => void
 }) {
   const [monthNumber, setMonthNumber] = useState(month?.month ?? new Date().getMonth() + 1)
   const [year, setYear] = useState(month?.year ?? new Date().getFullYear())
   const [description, setDescription] = useState(month?.description ?? '')
   const [status, setStatus] = useState<VoteMonthStatus>(month?.status ?? 'planning')
-  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
   return (
-    <Modal title={month ? 'Edit Month' : 'Add Month'} description="Create a monthly voting period." onClose={onClose}>
-      <form className="modal-form" onSubmit={(event) => {
-        event.preventDefault()
-        onSave({ month: monthNumber, year, description, status })
-      }}>
+    <Modal
+      title={month ? 'Chỉnh sửa tháng' : 'Thêm tháng mới'}
+      description="Tạo kỳ bình chọn cho một tháng."
+      onClose={onClose}
+    >
+      <form
+        className="modal-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSave({ month: monthNumber, year, description, status })
+        }}
+      >
         <div className="form-grid-two">
-          <label className="form-field"><span>Month</span>
-            <select className="field-control" value={monthNumber} onChange={(event) => setMonthNumber(Number(event.target.value))}>
-              {monthNames.map((name, index) => <option value={index + 1} key={name}>{name}</option>)}
+          <label className="form-field">
+            <span>Tháng</span>
+            <select
+              className="field-control"
+              value={monthNumber}
+              onChange={(event) => setMonthNumber(Number(event.target.value))}
+            >
+              {monthNames.map((name, index) => (
+                <option value={index + 1} key={name}>{name}</option>
+              ))}
             </select>
           </label>
-          <label className="form-field"><span>Year</span>
-            <input className="field-control" type="number" min="2000" max="2100" value={year} onChange={(event) => setYear(Number(event.target.value))} required />
+
+          <label className="form-field">
+            <span>Năm</span>
+            <input
+              className="field-control"
+              type="number"
+              min="2000"
+              max="2100"
+              value={year}
+              onChange={(event) => setYear(Number(event.target.value))}
+              required
+            />
           </label>
         </div>
-        <label className="form-field"><span>Description (optional)</span>
-          <textarea className="field-control" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} />
+
+        <label className="form-field">
+          <span>Mô tả (không bắt buộc)</span>
+          <textarea
+            className="field-control"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            maxLength={500}
+          />
         </label>
-        <label className="form-field"><span>Status</span>
-          <select className="field-control" value={status} onChange={(event) => setStatus(event.target.value as VoteMonthStatus)}>
-            <option value="planning">Planning</option><option value="open">Open</option><option value="closed">Closed</option>
+
+        <label className="form-field">
+          <span>Trạng thái</span>
+          <select
+            className="field-control"
+            value={status}
+            onChange={(event) => setStatus(event.target.value as VoteMonthStatus)}
+          >
+            <option value="planning">Đang lên kế hoạch</option>
+            <option value="open">Đang mở</option>
+            <option value="closed">Đã đóng</option>
           </select>
         </label>
+
         <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={busy}>{busy ? 'Saving…' : month ? 'Save Changes' : 'Create Month'}</button>
+          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>
+            Hủy
+          </button>
+          <button type="submit" className="button button-primary" disabled={busy}>
+            {busy ? 'Đang lưu…' : month ? 'Lưu thay đổi' : 'Tạo tháng'}
+          </button>
         </div>
       </form>
     </Modal>
@@ -623,15 +944,21 @@ function SongFormModal({
   const [coverUrl, setCoverUrl] = useState(song?.coverUrl ?? '')
   const [songUrl, setSongUrl] = useState(song?.songUrl ?? '')
   const [originalArtist, setOriginalArtist] = useState(song?.originalArtist ?? '')
-  const [voteDate, setVoteDate] = useState(song?.voteDate ? format(parseISO(song.voteDate), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'))
+  const [voteDate, setVoteDate] = useState(
+    song?.voteDate
+      ? format(parseISO(song.voteDate), 'yyyy-MM-dd')
+      : format(new Date(), 'yyyy-MM-dd'),
+  )
   const [status, setStatus] = useState<VoteSongStatus>(song?.status ?? 'planning')
   const [notes, setNotes] = useState(song?.notes ?? '')
   const [artistSearch, setArtistSearch] = useState('')
   const [artistIds, setArtistIds] = useState<string[]>([])
+
   const { data: artists = [], isLoading: artistsLoading, isError: artistsError } = useQuery({
     queryKey: ['artists'],
     queryFn: listArtists,
   })
+
   const existingArtistIds = new Set(song?.artists.map((artist) => artist.id) ?? [])
   const visibleArtists = artists.filter((artist) =>
     artist.stageName.toLowerCase().includes(artistSearch.trim().toLowerCase()),
@@ -639,30 +966,70 @@ function SongFormModal({
 
   return (
     <Modal
-      title={song ? 'Edit Song' : 'Add Song'}
-      description={`Add a song to ${formatMonth(month.month, month.year)}.`}
+      title={song ? 'Chỉnh sửa bài hát' : 'Thêm bài hát'}
+      description={`Thêm bài hát vào ${formatMonth(month.month, month.year)}.`}
       onClose={onClose}
       size="lg"
       className="vote-song-modal"
     >
-      <form className="modal-form" onSubmit={(event) => {
-        event.preventDefault()
-        onSave({ monthId: month.id, title, originalTitle, coverUrl, songUrl, originalArtist, voteDate, status, notes, artistIds })
-      }}>
+      <form
+        className="modal-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSave({
+            monthId: month.id,
+            title,
+            originalTitle,
+            coverUrl,
+            songUrl,
+            originalArtist,
+            voteDate,
+            status,
+            notes,
+            artistIds,
+          })
+        }}
+      >
         <div className="form-grid-two">
-          <label className="form-field"><span>Song title</span><input className="field-control" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} /></label>
-          <label className="form-field"><span>Original title (optional)</span><input className="field-control" value={originalTitle} onChange={(event) => setOriginalTitle(event.target.value)} maxLength={200} /></label>
+          <label className="form-field">
+            <span>Tên bài hát</span>
+            <input
+              className="field-control"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              required
+              maxLength={200}
+            />
+          </label>
+
+          <label className="form-field">
+            <span>Tên gốc (không bắt buộc)</span>
+            <input
+              className="field-control"
+              value={originalTitle}
+              onChange={(event) => setOriginalTitle(event.target.value)}
+              maxLength={200}
+            />
+          </label>
         </div>
+
         <div className="form-field">
-          <span className="form-label">Participating Artists</span>
+          <span className="form-label">Nghệ sĩ tham gia</span>
           <label className="toolbar-search vote-artist-picker-search">
             <Search size={17} />
-            <input value={artistSearch} onChange={(event) => setArtistSearch(event.target.value)} placeholder="Search Artists by stage name" />
+            <input
+              value={artistSearch}
+              onChange={(event) => setArtistSearch(event.target.value)}
+              placeholder="Tìm nghệ sĩ theo nghệ danh"
+            />
           </label>
+
           {artistsLoading ? (
-            <div className="vote-state">Loading Artists…</div>
+            <div className="vote-state">Đang tải danh sách nghệ sĩ…</div>
           ) : artistsError ? (
-            <div className="vote-state is-error">Could not load Artists. Check your permissions or try again.</div>
+            <div className="vote-state is-error">
+              Không thể tải danh sách nghệ sĩ. Vui lòng kiểm tra quyền truy cập hoặc thử lại.
+            </div>
           ) : (
             <div className="vote-artist-picker">
               {visibleArtists.map((artist) => {
@@ -678,39 +1045,109 @@ function SongFormModal({
                           ? [...current, artist.id]
                           : current.filter((id) => id !== artist.id))}
                     />
-                    <Avatar name={artist.stageName} src={artist.avatarUrl ?? undefined} size="sm" />
+                    <Avatar
+                      name={artist.stageName}
+                      src={artist.avatarUrl ?? undefined}
+                      size="sm"
+                    />
                     <span>
                       <strong>{artist.stageName}</strong>
-                      <small>{alreadyParticipating ? 'Already participating' : artist.status === 'active' ? 'Active' : 'Inactive'}</small>
+                      <small>
+                        {alreadyParticipating
+                          ? 'Đã tham gia'
+                          : artist.status === 'active' ? 'Đang hoạt động' : 'Không hoạt động'}
+                      </small>
                     </span>
                   </label>
                 )
               })}
+
               {!visibleArtists.length && (
                 <div className="vote-state">
-                  {artists.length ? 'No Artists match your search.' : 'No Artists have been added to the Artist directory yet.'}
+                  {artists.length
+                    ? 'Không tìm thấy nghệ sĩ phù hợp.'
+                    : 'Chưa có nghệ sĩ nào trong danh sách quản lý nghệ sĩ.'}
                 </div>
               )}
             </div>
           )}
         </div>
+
         <div className="form-grid-two">
-          <label className="form-field"><span>Cover image URL (optional)</span><input className="field-control" type="url" value={coverUrl} onChange={(event) => setCoverUrl(event.target.value)} /></label>
-          <label className="form-field"><span>Song link (optional)</span><input className="field-control" type="url" value={songUrl} onChange={(event) => setSongUrl(event.target.value)} /></label>
+          <label className="form-field">
+            <span>Đường dẫn ảnh bìa (không bắt buộc)</span>
+            <input
+              className="field-control"
+              type="url"
+              value={coverUrl}
+              onChange={(event) => setCoverUrl(event.target.value)}
+            />
+          </label>
+
+          <label className="form-field">
+            <span>Đường dẫn bài hát (không bắt buộc)</span>
+            <input
+              className="field-control"
+              type="url"
+              value={songUrl}
+              onChange={(event) => setSongUrl(event.target.value)}
+            />
+          </label>
         </div>
+
         <div className="form-grid-two">
-          <label className="form-field"><span>Original artist (optional)</span><input className="field-control" value={originalArtist} onChange={(event) => setOriginalArtist(event.target.value)} maxLength={200} /></label>
-          <label className="form-field"><span>Date of vote</span><input className="field-control" type="date" value={voteDate} onChange={(event) => setVoteDate(event.target.value)} /></label>
+          <label className="form-field">
+            <span>Nghệ sĩ gốc (không bắt buộc)</span>
+            <input
+              className="field-control"
+              value={originalArtist}
+              onChange={(event) => setOriginalArtist(event.target.value)}
+              maxLength={200}
+            />
+          </label>
+
+          <label className="form-field">
+            <span>Ngày bình chọn</span>
+            <input
+              className="field-control"
+              type="date"
+              value={voteDate}
+              onChange={(event) => setVoteDate(event.target.value)}
+            />
+          </label>
         </div>
-        <label className="form-field"><span>Status</span>
-          <select className="field-control" value={status} onChange={(event) => setStatus(event.target.value as VoteSongStatus)}>
-            <option value="planning">Planning</option><option value="voting">Voting</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+
+        <label className="form-field">
+          <span>Trạng thái</span>
+          <select
+            className="field-control"
+            value={status}
+            onChange={(event) => setStatus(event.target.value as VoteSongStatus)}
+          >
+            <option value="planning">Đang lên kế hoạch</option>
+            <option value="voting">Đang bình chọn</option>
+            <option value="completed">Đã hoàn thành</option>
+            <option value="cancelled">Đã hủy</option>
           </select>
         </label>
-        <label className="form-field"><span>Notes (optional)</span><textarea className="field-control" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} /></label>
+
+        <label className="form-field">
+          <span>Ghi chú (không bắt buộc)</span>
+          <textarea
+            className="field-control"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            maxLength={1000}
+          />
+        </label>
+
         <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={busy}>{busy ? 'Saving…' : song ? 'Save Changes' : 'Create Song'}</button>
+          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>
+            Hủy
+          </button>
+          <button type="submit" className="button button-primary" disabled={busy}>
+            {busy ? 'Đang lưu…' : song ? 'Lưu thay đổi' : 'Tạo bài hát'}
+          </button>
         </div>
       </form>
     </Modal>
@@ -728,50 +1165,95 @@ function AddArtistsModal({
   onClose: () => void
   onSave: (artistIds: string[], role: string, status: string) => void
 }) {
-  const { data: artists = [], isLoading, isError } = useQuery({ queryKey: ['artists'], queryFn: listArtists })
+  const { data: artists = [], isLoading, isError } = useQuery({
+    queryKey: ['artists'],
+    queryFn: listArtists,
+  })
+
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const existingIds = new Set(song.artists.map((artist) => artist.id))
+
   const visibleArtists = artists.filter((artist) =>
     artist.stageName.toLowerCase().includes(search.trim().toLowerCase()),
   )
 
   return (
-    <Modal title="Add Artists" description={`Select existing Artists for ${song.title}.`} onClose={onClose} size="lg">
+    <Modal
+      title="Thêm nghệ sĩ"
+      description={`Chọn nghệ sĩ có sẵn để tham gia bài hát ${song.title}.`}
+      onClose={onClose}
+      size="lg"
+    >
       <div className="modal-form">
         <label className="toolbar-search vote-artist-picker-search">
           <Search size={17} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search artists" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Tìm kiếm nghệ sĩ"
+          />
         </label>
+
         {isLoading ? (
-          <div className="vote-state">Loading artists…</div>
+          <div className="vote-state">Đang tải danh sách nghệ sĩ…</div>
         ) : isError ? (
-          <div className="vote-state is-error">Could not load Artists. Check your permissions or try again.</div>
+          <div className="vote-state is-error">
+            Không thể tải danh sách nghệ sĩ. Vui lòng kiểm tra quyền truy cập hoặc thử lại.
+          </div>
         ) : (
           <div className="vote-artist-picker">
             {visibleArtists.map((artist) => {
               const alreadyAdded = existingIds.has(artist.id)
               return (
-              <label className="vote-artist-picker-row" key={artist.id}>
-                <input
-                  type="checkbox"
-                  checked={alreadyAdded || selected.includes(artist.id)}
-                  disabled={alreadyAdded}
-                  onChange={(event) => setSelected((current) =>
-                    event.target.checked ? [...current, artist.id] : current.filter((id) => id !== artist.id))}
-                />
-                <Avatar name={artist.stageName} src={artist.avatarUrl ?? undefined} size="sm" />
-                <span><strong>{artist.stageName}</strong><small>{alreadyAdded ? 'Already added' : artist.status === 'active' ? 'Active' : 'Inactive'}</small></span>
-              </label>
+                <label className="vote-artist-picker-row" key={artist.id}>
+                  <input
+                    type="checkbox"
+                    checked={alreadyAdded || selected.includes(artist.id)}
+                    disabled={alreadyAdded}
+                    onChange={(event) => setSelected((current) =>
+                      event.target.checked
+                        ? [...current, artist.id]
+                        : current.filter((id) => id !== artist.id))}
+                  />
+                  <Avatar
+                    name={artist.stageName}
+                    src={artist.avatarUrl ?? undefined}
+                    size="sm"
+                  />
+                  <span>
+                    <strong>{artist.stageName}</strong>
+                    <small>
+                      {alreadyAdded
+                        ? 'Đã được thêm'
+                        : artist.status === 'active' ? 'Đang hoạt động' : 'Không hoạt động'}
+                    </small>
+                  </span>
+                </label>
               )
             })}
-            {!visibleArtists.length && <div className="vote-state">{artists.length ? 'No Artists match your search.' : 'No Artists have been added to the Artist directory yet.'}</div>}
+
+            {!visibleArtists.length && (
+              <div className="vote-state">
+                {artists.length
+                  ? 'Không tìm thấy nghệ sĩ phù hợp.'
+                  : 'Chưa có nghệ sĩ nào trong danh sách quản lý nghệ sĩ.'}
+              </div>
+            )}
           </div>
         )}
+
         <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="button" className="button button-primary" disabled={busy || !selected.length} onClick={() => onSave(selected, '', '')}>
-            {busy ? 'Adding…' : `Add ${selected.length || ''} Artist${selected.length === 1 ? '' : 's'}`}
+          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>
+            Hủy
+          </button>
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={busy || !selected.length}
+            onClick={() => onSave(selected, '', '')}
+          >
+            {busy ? 'Đang thêm…' : `Thêm ${selected.length || ''} nghệ sĩ`}
           </button>
         </div>
       </div>
@@ -792,14 +1274,45 @@ function ParticipationFormModal({
 }) {
   const [role, setRole] = useState(artist.participationRole ?? '')
   const [status, setStatus] = useState(artist.participationStatus ?? '')
+
   return (
-    <Modal title={`Edit ${artist.stageName}`} description="Update this Artist's participation for the song." onClose={onClose}>
-      <form className="modal-form" onSubmit={(event) => { event.preventDefault(); onSave(role, status) }}>
-        <label className="form-field"><span>Participation role (optional)</span><input className="field-control" value={role} onChange={(event) => setRole(event.target.value)} /></label>
-        <label className="form-field"><span>Participation status (optional)</span><input className="field-control" value={status} onChange={(event) => setStatus(event.target.value)} /></label>
+    <Modal
+      title={`Chỉnh sửa ${artist.stageName}`}
+      description="Cập nhật thông tin tham gia của nghệ sĩ trong bài hát này."
+      onClose={onClose}
+    >
+      <form
+        className="modal-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSave(role, status)
+        }}
+      >
+        <label className="form-field">
+          <span>Vai trò tham gia (không bắt buộc)</span>
+          <input
+            className="field-control"
+            value={role}
+            onChange={(event) => setRole(event.target.value)}
+          />
+        </label>
+
+        <label className="form-field">
+          <span>Trạng thái tham gia (không bắt buộc)</span>
+          <input
+            className="field-control"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          />
+        </label>
+
         <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={busy}>{busy ? 'Saving…' : 'Save Changes'}</button>
+          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>
+            Hủy
+          </button>
+          <button type="submit" className="button button-primary" disabled={busy}>
+            {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+          </button>
         </div>
       </form>
     </Modal>
@@ -809,7 +1322,10 @@ function ParticipationFormModal({
 export function buildMonthCards(voteMonths: VoteMonth[]): MonthCardData[] {
   return voteMonths
     .map((month) => {
-      const artistIds = new Set(month.songs.flatMap((song) => song.artists.map((artist) => artist.id)))
+      const artistIds = new Set(
+        month.songs.flatMap((song) => song.artists.map((artist) => artist.id)),
+      )
+
       return {
         id: month.id,
         key: `${month.year}-${String(month.month).padStart(2, '0')}`,
@@ -818,15 +1334,16 @@ export function buildMonthCards(voteMonths: VoteMonth[]): MonthCardData[] {
         totalVotes: month.songs.reduce((sum, song) => sum + song.voteCount, 0),
         participatingArtists: artistIds.size,
         completedSongs: month.songs.filter((song) => song.status === 'completed').length,
-        ongoingSongs: month.songs.filter((song) => song.status !== 'completed' && song.status !== 'cancelled').length,
+        ongoingSongs: month.songs.filter(
+          (song) => song.status !== 'completed' && song.status !== 'cancelled',
+        ).length,
       }
     })
     .sort((a, b) => b.key.localeCompare(a.key))
 }
 
 export function formatMonth(month: number, year: number): string {
-  const names = ['January','February','March','April','May','June','July','August','September','October','November','December']
-  return `${names[month - 1]} ${year}`
+  return `${monthNames[month - 1]} năm ${year}`
 }
 
 export default VoteStatisticsPage

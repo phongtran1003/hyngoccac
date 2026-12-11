@@ -5,43 +5,43 @@ export const permissionCatalog: {
   label: string
   actions: { action: PermissionAction; label: string }[]
 }[] = [
-  { page: 'dashboard', label: 'Dashboard', actions: [{ action: 'view', label: 'View' }] },
+  { page: 'dashboard', label: 'Tổng quan', actions: [{ action: 'view', label: 'Xem' }] },
   {
     page: 'projects',
-    label: 'Projects',
+    label: 'Dự án',
     actions: [
-      { action: 'view', label: 'View' },
-      { action: 'create', label: 'Create' },
-      { action: 'edit', label: 'Edit' },
-      { action: 'delete', label: 'Delete' },
+      { action: 'view', label: 'Xem' },
+      { action: 'create', label: 'Tạo' },
+      { action: 'edit', label: 'Sửa' },
+      { action: 'delete', label: 'Xóa' },
     ],
   },
   {
     page: 'members',
-    label: 'Members',
+    label: 'Thành viên',
     actions: [
-      { action: 'view', label: 'View' },
-      { action: 'edit', label: 'Edit' },
-      { action: 'deactivate', label: 'Change status' },
-      { action: 'assign_role', label: 'Assign role' },
+      { action: 'view', label: 'Xem' },
+      { action: 'edit', label: 'Sửa' },
+      { action: 'deactivate', label: 'Đổi trạng thái' },
+      { action: 'assign_role', label: 'Gán vai trò' },
     ],
   },
   {
     page: 'vote_statistics',
-    label: 'Vote Statistics',
+    label: 'Thống kê Vote',
     actions: [
-      { action: 'view', label: 'View' },
-      { action: 'create', label: 'Create' },
-      { action: 'edit', label: 'Edit' },
-      { action: 'delete', label: 'Delete' },
+      { action: 'view', label: 'Xem' },
+      { action: 'create', label: 'Tạo' },
+      { action: 'edit', label: 'Sửa' },
+      { action: 'delete', label: 'Xóa' },
     ],
   },
   {
     page: 'settings',
-    label: 'Settings',
+    label: 'Cài đặt',
     actions: [
-      { action: 'view', label: 'View' },
-      { action: 'edit', label: 'Edit' },
+      { action: 'view', label: 'Xem' },
+      { action: 'edit', label: 'Sửa' },
     ],
   },
 ]

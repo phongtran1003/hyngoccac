@@ -1,3 +1,4 @@
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { Eye, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
@@ -77,14 +78,14 @@ function MembersPage() {
           profileRefreshError = error
         }
       }
-      toast.success(`${values.stageName}’s details were updated.`)
+      toast.success(`Thông tin của ${values.stageName} đã được cập nhật.`)
       if (profileRefreshError) {
-        toast.error(`The member was saved, but the current profile could not be refreshed: ${profileRefreshError instanceof Error ? profileRefreshError.message : 'Please reload the page.'}`)
+        toast.error(`Thành viên đã được lưu, nhưng không thể làm mới hồ sơ hiện tại: ${profileRefreshError instanceof Error ? profileRefreshError.message : 'Vui lòng tải lại trang.'}`)
       }
       setFormOpen(false)
       setEditing(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save this member.')
+      toast.error(error instanceof Error ? error.message : 'Không thể lưu thông tin thành viên này.')
     }
   }
 
@@ -93,89 +94,89 @@ function MembersPage() {
     try {
       await deactivateMutation.mutateAsync(removing.id)
       if (removing.id === user?.id) await refreshUser()
-      toast.success(`${removing.stageName} was deactivated.`)
+      toast.success(`${removing.stageName} đã được chuyển sang trạng thái không hoạt động.`)
       setRemoving(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not remove this member.')
+      toast.error(error instanceof Error ? error.message : 'Không thể vô hiệu hóa thành viên này.')
     }
   }
 
   return (
     <div className="dashboard-page">
       <PageHeader
-        title="House Members"
-        subtitle="Manage registered accounts and map them to artist profiles."
-        actions={<Link className="button button-outline" to="/dashboard/artists"><Plus size={17} /> Manage Artists</Link>}
+        title="Thành viên trong nhà"
+        subtitle="Quản lý các tài khoản đã đăng ký và liên kết với hồ sơ nghệ sĩ."
+        actions={<Link className="button button-outline" to="/dashboard/artists"><Plus size={17} /> Quản lý nghệ sĩ</Link>}
       />
-      <div className="prototype-note directory-note"><Users size={15} /> Add artists before they register from the Artists page. Map their account here after registration.</div>
+      <div className="prototype-note directory-note"><Users size={15} /> Hãy thêm nghệ sĩ trước khi họ đăng ký tại trang Nghệ sĩ. Sau khi họ đăng ký, bạn có thể liên kết tài khoản tại đây.</div>
       <section className="data-card">
         <div className="table-toolbar">
           <label className="toolbar-search">
             <Search size={17} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search username, stage name, or email" aria-label="Search members" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo tên đăng nhập, nghệ danh hoặc email" aria-label="Tìm kiếm thành viên" />
           </label>
           <div className="toolbar-filters">
-            <label className="filter-control"><select aria-label="Filter by role" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="all">All roles</option>{roleOptions.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>
-            <label className="filter-control"><select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+            <label className="filter-control"><select aria-label="Lọc theo vai trò" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="all">Tất cả vai trò</option>{roleOptions.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>
+            <label className="filter-control"><select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">Tất cả trạng thái</option><option value="active">Đang hoạt động</option><option value="inactive">Không hoạt động</option></select></label>
           </div>
         </div>
         {isLoading ? (
-          <div className="table-state">Loading house members…</div>
+          <div className="table-state">Đang tải danh sách thành viên…</div>
         ) : isError ? (
-          <div className="table-state is-error">{error instanceof Error ? error.message : 'Could not load members. Refresh to try again.'}</div>
+          <div className="table-state is-error">{error instanceof Error ? error.message : 'Không thể tải danh sách thành viên. Vui lòng tải lại trang để thử lại.'}</div>
         ) : (
           <div className="table-scroll">
             <table className="data-table members-table">
-              <thead><tr><th>Account</th><th>Username</th><th>Mapped Artist</th><th>Email</th><th>Role</th><th>Joined Date</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>Tài khoản</th><th>Tên đăng nhập</th><th>Nghệ sĩ liên kết</th><th>Email</th><th>Vai trò</th><th>Ngày tham gia</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
               <tbody>
                 {visibleMembers.map((member) => (
                   <tr key={member.id}>
                     <td><div className="member-identity"><Avatar name={member.stageName} src={member.avatarUrl ?? undefined} /><strong>{member.stageName}</strong></div></td>
                     <td>@{member.username}</td>
-                    <td>{artists.find((artist) => artist.id === member.artistId)?.stageName ?? <span className="empty-note">Not mapped</span>}</td>
+                    <td>{artists.find((artist) => artist.id === member.artistId)?.stageName ?? <span className="empty-note">Chưa liên kết</span>}</td>
                     <td>{member.email}</td>
                     <td><span className={`role-badge ${member.role === 'admin' ? 'role-admin' : 'role-member'}`}>{member.roleName}</span></td>
-                    <td>{format(parseISO(member.joinedAt), 'MMM d, yyyy')}</td>
-                    <td><span className={`member-status member-${member.status}`}><i />{member.status === 'active' ? 'Active' : 'Inactive'}</span></td>
+                    <td>{format(parseISO(member.joinedAt), 'dd/MM/yyyy')}</td>
+                    <td><span className={`member-status member-${member.status}`}><i />{member.status === 'active' ? 'Đang hoạt động' : 'Không hoạt động'}</span></td>
                     <td>
                       <div className="row-actions">
-                        <button className="icon-button" aria-label={`View ${member.stageName}`} onClick={() => setViewing(member)}><Eye size={16} /></button>
-                        {(canEditMembers || canAssignRole || canChangeStatus || member.id === user?.id) && <button className="icon-button" aria-label={`Edit ${member.stageName}`} onClick={() => { setEditing(member); setFormOpen(true) }}><Pencil size={15} /></button>}
-                        {canChangeStatus && member.id !== user?.id && member.status === 'active' && <button className="icon-button action-delete" aria-label={`Deactivate ${member.stageName}`} onClick={() => setRemoving(member)}><Trash2 size={15} /></button>}
+                        <button className="icon-button" aria-label={`Xem thông tin ${member.stageName}`} onClick={() => setViewing(member)}><Eye size={16} /></button>
+                        {(canEditMembers || canAssignRole || canChangeStatus || member.id === user?.id) && <button className="icon-button" aria-label={`Chỉnh sửa ${member.stageName}`} onClick={() => { setEditing(member); setFormOpen(true) }}><Pencil size={15} /></button>}
+                        {canChangeStatus && member.id !== user?.id && member.status === 'active' && <button className="icon-button action-delete" aria-label={`Vô hiệu hóa ${member.stageName}`} onClick={() => setRemoving(member)}><Trash2 size={15} /></button>}
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {!visibleMembers.length && <div className="table-state">{members.length ? 'No members match those filters.' : 'No registered members yet.'}</div>}
+            {!visibleMembers.length && <div className="table-state">{members.length ? 'Không tìm thấy thành viên phù hợp với bộ lọc.' : 'Chưa có thành viên nào đăng ký.'}</div>}
           </div>
         )}
-        {!isLoading && !isError && <div className="table-footer"><span>{visibleMembers.length} of {members.length} house members</span></div>}
+        {!isLoading && !isError && <div className="table-footer"><span>{visibleMembers.length} / {members.length} thành viên</span></div>}
       </section>
       {formOpen && editing && <MemberFormModal member={editing} artists={artists} canEditDetails={canEditMembers || editing.id === user?.id} canMapArtist={canEditMembers} canAssignRole={canAssignRole && editing.id !== user?.id} canChangeStatus={canChangeStatus && editing.id !== user?.id} roles={assignableRoles} busy={updateMutation.isPending} onClose={() => { setFormOpen(false); setEditing(null) }} onSave={saveMember} />}
-      {viewing && <MemberDetail member={viewing} mappedArtist={artists.find((artist) => artist.id === viewing.artistId)?.stageName ?? 'Not mapped'} canEdit={canEditMembers || canAssignRole || canChangeStatus || viewing.id === user?.id} onClose={() => setViewing(null)} onEdit={() => { setEditing(viewing); setViewing(null); setFormOpen(true) }} />}
-      {removing && <ConfirmDialog title="Deactivate this member?" message={`${removing.stageName} will be marked inactive. Their authentication account and historical records will not be deleted.`} onCancel={() => setRemoving(null)} onConfirm={() => void removeMember()} busy={deactivateMutation.isPending} />}
+      {viewing && <MemberDetail member={viewing} mappedArtist={artists.find((artist) => artist.id === viewing.artistId)?.stageName ?? 'Chưa liên kết'} canEdit={canEditMembers || canAssignRole || canChangeStatus || viewing.id === user?.id} onClose={() => setViewing(null)} onEdit={() => { setEditing(viewing); setViewing(null); setFormOpen(true) }} />}
+      {removing && <ConfirmDialog title="Vô hiệu hóa thành viên này?" message={`${removing.stageName} sẽ được chuyển sang trạng thái không hoạt động. Tài khoản xác thực và dữ liệu lịch sử của thành viên sẽ không bị xóa.`} onCancel={() => setRemoving(null)} onConfirm={() => void removeMember()} busy={deactivateMutation.isPending} />}
     </div>
   )
 }
 
 function MemberDetail({ member, mappedArtist, canEdit, onClose, onEdit }: { member: Member; mappedArtist: string; canEdit: boolean; onClose: () => void; onEdit: () => void }) {
   return (
-    <Modal title="Member details" onClose={onClose}>
+    <Modal title="Thông tin thành viên" onClose={onClose}>
       <div className="member-detail">
         <Avatar name={member.stageName} src={member.avatarUrl ?? undefined} size="lg" />
         <h3>{member.stageName}</h3>
         <p>@{member.username}</p>
         <dl>
           <div><dt>Email</dt><dd>{member.email}</dd></div>
-          <div><dt>Mapped artist</dt><dd>{mappedArtist}</dd></div>
-          <div><dt>Role</dt><dd>{member.roleName}</dd></div>
-          <div><dt>Status</dt><dd>{member.status === 'active' ? 'Active' : 'Inactive'}</dd></div>
-          <div><dt>Joined</dt><dd>{format(parseISO(member.joinedAt), 'MMMM d, yyyy')}</dd></div>
+          <div><dt>Nghệ sĩ liên kết</dt><dd>{mappedArtist}</dd></div>
+          <div><dt>Vai trò</dt><dd>{member.roleName}</dd></div>
+          <div><dt>Trạng thái</dt><dd>{member.status === 'active' ? 'Đang hoạt động' : 'Không hoạt động'}</dd></div>
+          <div><dt>Ngày tham gia</dt><dd>{format(parseISO(member.joinedAt), 'dd/MM/yyyy')}</dd></div>
         </dl>
       </div>
-      <div className="modal-actions"><button className="button button-outline" onClick={onClose}>Close</button>{canEdit && <button className="button button-primary" onClick={onEdit}>Edit member</button>}</div>
+      <div className="modal-actions"><button className="button button-outline" onClick={onClose}>Đóng</button>{canEdit && <button className="button button-primary" onClick={onEdit}>Chỉnh sửa thành viên</button>}</div>
     </Modal>
   )
 }

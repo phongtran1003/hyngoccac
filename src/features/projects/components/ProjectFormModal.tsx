@@ -109,36 +109,36 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
 
   return (
     <Modal
-      title={project ? 'Edit PJ' : 'Add New PJ'}
-      description="Bring the people, deadlines, and progress for a song together."
+      title={project ? 'Sửa PJ' : 'Thêm PJ mới'}
+      description="Tập hợp thành viên, deadline và tiến độ của một bài hát."
       onClose={onClose}
       size="lg"
     >
       <form className="modal-form" onSubmit={(event) => void submit(event)}>
         {!project && (
           <div className="form-field">
-            <span className="form-label">Song Source</span>
-            <div className="segmented-control" role="radiogroup" aria-label="Song source">
-              <button type="button" role="radio" aria-checked={source === 'manual'} className={`button ${source === 'manual' ? 'button-primary' : 'button-outline'}`} onClick={() => changeSource('manual')}>Enter manually</button>
-              <button type="button" role="radio" aria-checked={source === 'vote'} className={`button ${source === 'vote' ? 'button-primary' : 'button-outline'}`} onClick={() => changeSource('vote')}>From Vote</button>
+            <span className="form-label">Nguồn bài hát</span>
+            <div className="segmented-control" role="radiogroup" aria-label="Nguồn bài hát">
+              <button type="button" role="radio" aria-checked={source === 'manual'} className={`button ${source === 'manual' ? 'button-primary' : 'button-outline'}`} onClick={() => changeSource('manual')}>Nhập thủ công</button>
+              <button type="button" role="radio" aria-checked={source === 'vote'} className={`button ${source === 'vote' ? 'button-primary' : 'button-outline'}`} onClick={() => changeSource('vote')}>Từ Vote</button>
             </div>
           </div>
         )}
 
         {source === 'vote' && !project ? (
           <label className="form-field">
-            <span>Song Name</span>
+            <span>Tên bài hát</span>
             <select
               className={`field-control${errors.songName ? ' has-error' : ''}`}
               value={voteSongId}
               disabled={votesLoading}
               onChange={(event) => chooseVoteSong(event.target.value)}
             >
-              <option value="">{votesLoading ? 'Loading vote songs…' : 'Choose a song from Vote'}</option>
+              <option value="">{votesLoading ? 'Đang tải bài hát Vote…' : 'Chọn bài hát từ Vote'}</option>
               {availableMonths.map((month) => (
                 <optgroup key={month.id} label={`${String(month.month).padStart(2, '0')}/${month.year}`}>
                   {month.songs.map((song) => (
-                    <option key={song.id} value={song.id}>{song.title} ({song.voteCount} votes)</option>
+                    <option key={song.id} value={song.id}>{song.title} ({song.voteCount} phiếu)</option>
                   ))}
                 </optgroup>
               ))}
@@ -147,8 +147,8 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
           </label>
         ) : (
           <label className="form-field">
-            <span>Song Name</span>
-            <input className={`field-control${errors.songName ? ' has-error' : ''}`} placeholder="Enter song name" {...register('songName')} />
+            <span>Tên bài hát</span>
+            <input className={`field-control${errors.songName ? ' has-error' : ''}`} placeholder="Nhập tên bài hát" {...register('songName')} />
             {errors.songName && <small className="field-error">{errors.songName.message}</small>}
           </label>
         )}
@@ -159,11 +159,11 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
           render={({ field }) => (
             <div className="form-field">
               <span className="form-label">
-                Participating Members
-                {source === 'vote' && !project && selectedVoteSong ? ` (${voters.length} voters)` : ''}
+                Thành viên tham gia
+                {source === 'vote' && !project && selectedVoteSong ? ` (${voters.length} người bình chọn)` : ''}
               </span>
               {source === 'vote' && !project && !selectedVoteSong ? (
-                <span className="field-hint">Choose a Vote song first to load its voters.</span>
+                <span className="field-hint">Hãy chọn bài hát Vote trước để tải danh sách người bình chọn.</span>
               ) : (
                 <MemberPicker
                   members={source === 'vote' && !project ? voters : members}
@@ -178,7 +178,7 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
         />
         <div className="form-grid-two">
           <label className="form-field">
-            <span>PJ Start Date</span>
+            <span>Ngày bắt đầu PJ</span>
             <input className={`field-control${errors.startDate ? ' has-error' : ''}`} type="date" {...register('startDate')} />
             {errors.startDate && <small className="field-error">{errors.startDate.message}</small>}
           </label>
@@ -190,7 +190,7 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
         </div>
         <div className="form-field">
           <div className="range-label">
-            <span>Completion Progress</span>
+            <span>Tiến độ hoàn thành</span>
             <strong>{completed ? 100 : progress}%</strong>
           </div>
           <input
@@ -202,9 +202,9 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
             value={completed ? 100 : progress}
             disabled={completed}
             onChange={(event) => setValue('progress', Number(event.target.value), { shouldValidate: true })}
-            aria-label="Completion progress"
+            aria-label="Tiến độ hoàn thành"
           />
-          <span className="field-hint">Move the slider to reflect the latest progress.</span>
+          <span className="field-hint">Kéo thanh trượt để cập nhật tiến độ mới nhất.</span>
         </div>
         <label className="switch-row">
           <input
@@ -218,12 +218,12 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
             }}
           />
           <span className="switch-track" aria-hidden="true" />
-          <span><strong>Mark as completed</strong><small>Completed songs are always shown at 100%.</small></span>
+          <span><strong>Đánh dấu hoàn thành</strong><small>Bài hát đã hoàn thành luôn hiển thị 100%.</small></span>
         </label>
         <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Hủy</button>
           <button type="submit" className="button button-primary" disabled={busy}>
-            {busy ? 'Saving…' : project ? 'Save Changes' : 'Create PJ'}
+            {busy ? 'Đang lưu…' : project ? 'Lưu thay đổi' : 'Tạo PJ'}
           </button>
         </div>
       </form>

@@ -13,7 +13,7 @@ interface ConfirmDialogProps {
 function ConfirmDialog({
   title,
   message,
-  confirmLabel = 'Delete',
+  confirmLabel = 'Xóa',
   onCancel,
   onConfirm,
   busy = false,
@@ -26,10 +26,10 @@ function ConfirmDialog({
       </div>
       <div className="modal-actions">
         <button type="button" className="button button-outline" onClick={onCancel} disabled={busy}>
-          Cancel
+          Hủy
         </button>
         <button type="button" className="button button-danger" onClick={onConfirm} disabled={busy}>
-          {busy ? 'Deleting…' : confirmLabel}
+          {busy ? 'Đang xóa…' : confirmLabel}
         </button>
       </div>
     </Modal>

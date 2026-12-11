@@ -1,7 +1,7 @@
 {
   "name": "HNC",
   "short_name": "HNC",
-  "description": "Hy Ngọc Các manager",
+  "description": "Quản lý Hy Ngọc Các",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -25,9 +25,9 @@ function DashboardLayout() {
     try {
       await signOut()
       navigate('/login', { replace: true })
-      toast.success('You have signed out.')
+      toast.success('Bạn đã đăng xuất.')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not sign out. Please try again.')
+      toast.error(error instanceof Error ? error.message : 'Không thể đăng xuất. Vui lòng thử lại.')
     }
   }
 

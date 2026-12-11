@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
+import { vi } from 'date-fns/locale'
 import { ArrowDownWideNarrow, ArrowUpWideNarrow, CalendarDays, ChevronLeft, ChevronRight, Eye, FileSpreadsheet, Filter, Music2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -93,15 +94,15 @@ function ProjectsPage() {
     try {
       if (editing) {
         await updateMutation.mutateAsync({ id: editing.id, values })
-        toast.success(`${values.songName} was updated.`)
+        toast.success(`Đã cập nhật ${values.songName}.`)
       } else {
         await createMutation.mutateAsync(values)
-        toast.success(`${values.songName} was added to PJ Management.`)
+        toast.success(`Đã thêm ${values.songName} vào Quản lý PJ.`)
       }
       setFormOpen(false)
       setEditing(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save this project.')
+      toast.error(error instanceof Error ? error.message : 'Không thể lưu PJ này.')
     }
   }
 
@@ -109,10 +110,10 @@ function ProjectsPage() {
     if (!deleting) return
     try {
       await deleteMutation.mutateAsync(deleting.id)
-      toast.success(`${deleting.songName} was deleted.`)
+      toast.success(`Đã xóa ${deleting.songName}.`)
       setDeleting(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not delete this project.')
+      toast.error(error instanceof Error ? error.message : 'Không thể xóa PJ này.')
     }
   }
 
@@ -140,27 +141,27 @@ function ProjectsPage() {
     try {
       const count = exportProjectsToExcel(projects, members, month)
       if (!count) {
-        toast.error(month ? 'No projects start in the selected month.' : 'There are no projects to export.')
+        toast.error(month ? 'Không có PJ nào bắt đầu trong tháng đã chọn.' : 'Không có PJ nào để xuất.')
         return
       }
-      toast.success(`${count} project${count === 1 ? '' : 's'} exported to Excel.`)
+      toast.success(`Đã xuất ${count} PJ ra Excel.`)
       setExportOpen(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not export projects.')
+      toast.error(error instanceof Error ? error.message : 'Không thể xuất danh sách PJ.')
     }
   }
 
   return (
     <div className="dashboard-page">
       <PageHeader
-        title="PJ Management"
-        subtitle="Manage your music projects, songs, team members, deadlines, and progress."
+        title="Quản lý PJ"
+        subtitle="Quản lý các dự án âm nhạc, bài hát, thành viên, deadline và tiến độ."
         actions={
           <>
             <button type="button" className="button button-outline" onClick={() => setExportOpen(true)} disabled={isLoading || isError}>
-              <FileSpreadsheet size={17} /> Export Excel
+              <FileSpreadsheet size={17} /> Xuất Excel
             </button>
-            {canCreate && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Add New PJ</button>}
+            {canCreate && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Thêm PJ mới</button>}
           </>
         }
       />
@@ -172,52 +173,52 @@ function ProjectsPage() {
             <input
               value={search}
               onChange={(event) => { setSearch(event.target.value); setPage(1) }}
-              placeholder="Search songs or members"
-              aria-label="Search projects"
+              placeholder="Tìm bài hát hoặc thành viên"
+              aria-label="Tìm kiếm PJ"
             />
           </label>
           <div className="toolbar-filters">
             <label className="filter-control">
               <Filter size={15} />
-              <select aria-label="Filter by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1) }}>
-                <option value="all">All statuses</option>
-                <option value="in-progress">In Progress</option>
-                <option value="overdue">Overdue</option>
-                <option value="completed">Completed</option>
+              <select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1) }}>
+                <option value="all">Tất cả trạng thái</option>
+                <option value="in-progress">Đang thực hiện</option>
+                <option value="overdue">Quá hạn</option>
+                <option value="completed">Hoàn thành</option>
               </select>
             </label>
             <label className="filter-control">
               <Users size={15} />
-              <select aria-label="Filter by member" value={memberFilter} onChange={(event) => { setMemberFilter(event.target.value); setPage(1) }}>
-                <option value="all">All members</option>
+              <select aria-label="Lọc theo thành viên" value={memberFilter} onChange={(event) => { setMemberFilter(event.target.value); setPage(1) }}>
+                <option value="all">Tất cả thành viên</option>
                 {members.map((member) => <option value={member.id} key={member.id}>{member.stageName}</option>)}
               </select>
             </label>
             <label className="filter-control filter-date">
               <CalendarDays size={15} />
-              <input aria-label="Filter by start month" type="month" value={monthFilter} onChange={(event) => { setMonthFilter(event.target.value); setPage(1) }} />
+              <input aria-label="Lọc theo tháng bắt đầu" type="month" value={monthFilter} onChange={(event) => { setMonthFilter(event.target.value); setPage(1) }} />
             </label>
           </div>
         </div>
 
         {isLoading ? (
-          <div className="table-state">Loading your music projects…</div>
+          <div className="table-state">Đang tải danh sách PJ…</div>
         ) : isError ? (
-          <div className="table-state is-error">Could not load projects. Refresh to try again.</div>
+          <div className="table-state is-error">Không thể tải danh sách PJ. Hãy làm mới trang để thử lại.</div>
         ) : (
           <>
             <div className="table-scroll">
               <table className="data-table projects-table">
                 <thead>
                   <tr>
-                    <th><button className="sort-button" onClick={() => setSort('songName')}>Song Name {sortKey === 'songName' && (ascending ? <ArrowUpWideNarrow size={13} /> : <ArrowDownWideNarrow size={13} />)}</button></th>
-                    <th>Participants</th>
-                    <th>Members</th>
-                    <th><button className="sort-button" onClick={() => setSort('startDate')}>PJ Start Date {sortKey === 'startDate' && (ascending ? <ArrowUpWideNarrow size={13} /> : <ArrowDownWideNarrow size={13} />)}</button></th>
+                    <th><button className="sort-button" onClick={() => setSort('songName')}>Tên bài hát {sortKey === 'songName' && (ascending ? <ArrowUpWideNarrow size={13} /> : <ArrowDownWideNarrow size={13} />)}</button></th>
+                    <th>Người tham gia</th>
+                    <th>Thành viên</th>
+                    <th><button className="sort-button" onClick={() => setSort('startDate')}>Ngày bắt đầu PJ {sortKey === 'startDate' && (ascending ? <ArrowUpWideNarrow size={13} /> : <ArrowDownWideNarrow size={13} />)}</button></th>
                     <th><button className="sort-button" onClick={() => setSort('deadline')}>Deadline {sortKey === 'deadline' && (ascending ? <ArrowUpWideNarrow size={13} /> : <ArrowDownWideNarrow size={13} />)}</button></th>
-                    <th><button className="sort-button" onClick={() => setSort('progress')}>Progress {sortKey === 'progress' && (ascending ? <ArrowUpWideNarrow size={13} /> : <ArrowDownWideNarrow size={13} />)}</button></th>
-                    <th>Status</th>
-                    <th><span className="sr-only">Actions</span></th>
+                    <th><button className="sort-button" onClick={() => setSort('progress')}>Tiến độ {sortKey === 'progress' && (ascending ? <ArrowUpWideNarrow size={13} /> : <ArrowDownWideNarrow size={13} />)}</button></th>
+                    <th>Trạng thái</th>
+                    <th><span className="sr-only">Thao tác</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,14 +236,14 @@ function ProjectsPage() {
                   ))}
                 </tbody>
               </table>
-              {!visibleProjects.length && <div className="table-state">No projects match those filters. Try broadening your search.</div>}
+              {!visibleProjects.length && <div className="table-state">Không có PJ nào khớp với bộ lọc. Hãy thử mở rộng tìm kiếm.</div>}
             </div>
             <div className="table-footer">
-              <span>Showing {filteredProjects.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filteredProjects.length)} of {filteredProjects.length} projects</span>
+              <span>Hiển thị {filteredProjects.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filteredProjects.length)} trên {filteredProjects.length} PJ</span>
               <div className="pagination">
-                <button aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
-                <span>Page {currentPage} of {totalPages}</span>
-                <button aria-label="Next page" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
+                <button aria-label="Trang trước" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
+                <span>Trang {currentPage}/{totalPages}</span>
+                <button aria-label="Trang sau" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
               </div>
             </div>
           </>
@@ -276,8 +277,8 @@ function ProjectsPage() {
       )}
       {deleting && (
         <ConfirmDialog
-          title="Delete this PJ?"
-          message={`“${deleting.songName}” will be permanently removed. This can’t be undone.`}
+          title="Xóa PJ này?"
+          message={`“${deleting.songName}” sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.`}
           onCancel={() => setDeleting(null)}
           onConfirm={() => void handleDelete()}
           busy={deleteMutation.isPending}
@@ -308,7 +309,7 @@ function ProjectRow({ project, members, onView, onEdit, onDelete, canEdit, canDe
       <td>
         <button className="song-cell" onClick={onView}>
           <span className="song-icon"><Music2 size={16} /></span>
-          <span><strong>{project.songName}</strong><small>Updated {format(parseISO(project.updatedAt), 'MMM d')}</small></span>
+          <span><strong>{project.songName}</strong><small>Cập nhật {format(parseISO(project.updatedAt), 'd MMM', { locale: vi })}</small></span>
         </button>
       </td>
       <td><span className="participant-count"><Users size={14} /> {project.memberIds.length}</span></td>
@@ -321,20 +322,20 @@ function ProjectRow({ project, members, onView, onEdit, onDelete, canEdit, canDe
           <span>{shownMembers.map((member) => member.stageName).join(', ')}{participants.length > 2 ? ` +${participants.length - 2}` : ''}</span>
         </div>
       </td>
-      <td>{format(parseISO(project.startDate), 'MMM d, yyyy')}</td>
-      <td className={status === 'overdue' ? 'overdue-date' : ''}>{format(parseISO(project.deadline), 'MMM d, yyyy')}</td>
+      <td>{format(parseISO(project.startDate), 'd MMM yyyy', { locale: vi })}</td>
+      <td className={status === 'overdue' ? 'overdue-date' : ''}>{format(parseISO(project.deadline), 'd MMM yyyy', { locale: vi })}</td>
       <td>
         <div className="table-progress">
           <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
           <small>{progress}%</small>
         </div>
       </td>
-      <td><span className={`status-badge status-${status}`}>{status === 'in-progress' ? 'In Progress' : status === 'overdue' ? 'Overdue' : 'Completed'}</span></td>
+      <td><span className={`status-badge status-${status}`}>{status === 'in-progress' ? 'Đang thực hiện' : status === 'overdue' ? 'Quá hạn' : 'Hoàn thành'}</span></td>
       <td>
         <div className="row-actions">
-          <button className="icon-button" aria-label={`View ${project.songName}`} onClick={onView}><Eye size={16} /></button>
-          {canEdit && <button className="icon-button" aria-label={`Edit ${project.songName}`} onClick={onEdit}><Pencil size={15} /></button>}
-          {canDelete && <button className="icon-button action-delete" aria-label={`Delete ${project.songName}`} onClick={onDelete}><Trash2 size={15} /></button>}
+          <button className="icon-button" aria-label={`Xem ${project.songName}`} onClick={onView}><Eye size={16} /></button>
+          {canEdit && <button className="icon-button" aria-label={`Sửa ${project.songName}`} onClick={onEdit}><Pencil size={15} /></button>}
+          {canDelete && <button className="icon-button action-delete" aria-label={`Xóa ${project.songName}`} onClick={onDelete}><Trash2 size={15} /></button>}
         </div>
       </td>
     </tr>

@@ -26,21 +26,21 @@ const guides: Record<'ios' | 'android', { title: string; steps: string[] }> = {
   ios: {
     title: 'iPhone / iPad (Safari)',
     steps: [
-      'Open this site in Safari (other browsers cannot install apps on iOS).',
-      'Tap the Share button (square with an up arrow) at the bottom of the screen.',
-      'Scroll down and tap “Add to Home Screen”.',
-      'Keep the name “HNC” and tap “Add”.',
-      'Open HNC from your Home Screen like a normal app.',
+      'Mở trang web này bằng Safari (các trình duyệt khác không thể cài ứng dụng trên iOS).',
+      'Nhấn nút Chia sẻ (hình vuông có mũi tên hướng lên) ở cuối màn hình.',
+      'Cuộn xuống và nhấn “Thêm vào Màn hình chính”.',
+      'Giữ nguyên tên “HNC” và nhấn “Thêm”.',
+      'Mở HNC từ Màn hình chính như một ứng dụng bình thường.',
     ],
   },
   android: {
     title: 'Android (Chrome)',
     steps: [
-      'Open this site in Chrome.',
-      'Tap the ⋮ menu at the top right.',
-      'Tap “Install app” (or “Add to Home screen”).',
-      'Confirm by tapping “Install”.',
-      'Open HNC from your Home screen or app drawer.',
+      'Mở trang web này bằng Chrome.',
+      'Nhấn menu ⋮ ở góc trên bên phải.',
+      'Nhấn “Cài đặt ứng dụng” (hoặc “Thêm vào Màn hình chính”).',
+      'Xác nhận bằng cách nhấn “Cài đặt”.',
+      'Mở HNC từ Màn hình chính hoặc ngăn ứng dụng.',
     ],
   },
 }
@@ -70,18 +70,18 @@ function InstallGuideModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Install HNC app"
+      title="Cài đặt ứng dụng HNC"
       description={
         installed
-          ? 'HNC is already installed on this device.'
+          ? 'HNC đã được cài đặt trên thiết bị này.'
           : detected === 'other'
-            ? 'Choose your device to see how to install HNC.'
-            : `We detected ${detected === 'ios' ? 'iOS' : 'Android'} on your device.`
+            ? 'Chọn thiết bị của bạn để xem cách cài đặt HNC.'
+            : `Chúng tôi phát hiện thiết bị của bạn dùng ${detected === 'ios' ? 'iOS' : 'Android'}.`
       }
       onClose={onClose}
     >
       <div className="modal-form">
-        <div className="segmented-control" role="tablist" aria-label="Device">
+        <div className="segmented-control" role="tablist" aria-label="Thiết bị">
           {(['ios', 'android'] as const).map((key) => (
             <button
               key={key}
@@ -91,7 +91,7 @@ function InstallGuideModal({ onClose }: { onClose: () => void }) {
               className={`button ${tab === key ? 'button-primary' : 'button-outline'}`}
               onClick={() => setTab(key)}
             >
-              {key === 'ios' ? 'iOS' : 'Android'}{detected === key ? ' (your device)' : ''}
+              {key === 'ios' ? 'iOS' : 'Android'}{detected === key ? ' (thiết bị của bạn)' : ''}
             </button>
           ))}
         </div>
@@ -104,9 +104,9 @@ function InstallGuideModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose}>Close</button>
+          <button type="button" className="button button-outline" onClick={onClose}>Đóng</button>
           {installEvent && !installed && (
-            <button type="button" className="button button-primary" onClick={() => void install()}>Install now</button>
+            <button type="button" className="button button-primary" onClick={() => void install()}>Cài đặt ngay</button>
           )}
         </div>
       </div>

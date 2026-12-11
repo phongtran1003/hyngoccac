@@ -54,7 +54,7 @@ export async function deleteProject(id: string): Promise<void> {
 }
 
 function mapProject(row: unknown): MusicProject {
-  if (!row || typeof row !== 'object') throw new Error('The project directory returned an invalid record.')
+  if (!row || typeof row !== 'object') throw new Error('Danh sách PJ trả về bản ghi không hợp lệ.')
   const value = row as Record<string, unknown>
   const memberIds = value.member_ids
   if (
@@ -68,7 +68,7 @@ function mapProject(row: unknown): MusicProject {
     || !Array.isArray(memberIds)
     || !memberIds.every((id) => typeof id === 'string')
   ) {
-    throw new Error('The project directory returned an unsupported record shape.')
+    throw new Error('Danh sách PJ trả về bản ghi có cấu trúc không được hỗ trợ.')
   }
   return {
     id: value.id,

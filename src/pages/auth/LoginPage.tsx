@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -20,6 +21,7 @@ function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isResettingPassword, setIsResettingPassword] = useState(false)
+
   const {
     register,
     handleSubmit,
@@ -35,19 +37,29 @@ function LoginPage() {
     setIsSubmitting(true)
     try {
       const result = await signIn(values, rememberMe)
+
       if (result.kind === 'access-blocked') {
         toast.info(result.message)
         navigate(`/account-status?state=${result.accessState}`, { replace: true })
         return
       }
-      if (result.kind !== 'signed-in') throw new Error('Unable to start your session. Please try again.')
+
+      if (result.kind !== 'signed-in') {
+        throw new Error('Không thể khởi tạo phiên đăng nhập. Vui lòng thử lại.')
+      }
+
       const currentUser = await refreshUser() ?? result.user
       const accessMessage = getAccountAccessMessage(currentUser)
+
       if (accessMessage) {
         toast.info(accessMessage.title)
         navigate('/account-status', { replace: true })
       } else {
-        toast.success(isSupabaseConfigured() ? 'Welcome back!' : `Welcome, ${result.user.stageName}!`)
+        toast.success(
+          isSupabaseConfigured()
+            ? 'Chào mừng bạn quay trở lại!'
+            : `Chào mừng ${result.user.stageName} quay trở lại!`
+        )
         navigate('/dashboard', { replace: true })
       }
     } catch (error) {
@@ -59,15 +71,16 @@ function LoginPage() {
 
   const onForgotPassword = async () => {
     const identifier = getValues('identifier')
+
     if (!identifier) {
-      toast.error('Enter your email address above to receive a password reset link.')
+      toast.error('Vui lòng nhập địa chỉ email ở phía trên để nhận liên kết đặt lại mật khẩu.')
       return
     }
 
     setIsResettingPassword(true)
     try {
       await sendPasswordReset(identifier)
-      toast.success('If an account exists for this email, a reset link is on its way.')
+      toast.success('Nếu tài khoản tồn tại với email này, liên kết đặt lại mật khẩu sẽ được gửi đến bạn.')
     } catch (error) {
       toast.error(getAuthErrorMessage(error))
     } finally {
@@ -78,35 +91,39 @@ function LoginPage() {
   return (
     <AuthLayout>
       <AuthCard
-        title="Welcome Back"
-        subtitle="Sign in to continue managing your music activities."
+        title="Chào mừng trở lại"
+        subtitle="Đăng nhập để tiếp tục quản lý các hoạt động âm nhạc của bạn."
         footer={
           <p>
-            Don’t have an account? <Link to="/register">Create one</Link>
+            Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
           </p>
         }
       >
         {!isSupabaseConfigured() && (
           <p className="demo-auth-note">
-            Demo sign-in is enabled. Use <strong>shyn</strong> with any password.
+            Đang bật chế độ đăng nhập dùng thử. Sử dụng tài khoản{' '}
+            <strong>shyn</strong> với mật khẩu bất kỳ.
           </p>
         )}
+
         <form className="auth-form" onSubmit={handleSubmit(onSubmit)} noValidate>
           <AuthInput
             {...register('identifier')}
-            label="Username or Email"
-            placeholder="Enter your username or email"
+            label="Tên đăng nhập hoặc Email"
+            placeholder="Nhập tên đăng nhập hoặc email"
             autoComplete="username"
             error={errors.identifier?.message}
             leadingIcon={<UserRound size={17} strokeWidth={1.8} />}
           />
+
           <PasswordInput
             {...register('password')}
-            label="Password"
-            placeholder="Enter your password"
+            label="Mật khẩu"
+            placeholder="Nhập mật khẩu của bạn"
             autoComplete="current-password"
             error={errors.password?.message}
           />
+
           <div className="auth-options">
             <label className="remember-option">
               <input
@@ -115,20 +132,22 @@ function LoginPage() {
                 onChange={(event) => setRememberMe(event.target.checked)}
               />
               <span className="custom-checkbox" aria-hidden="true" />
-              <span>Remember me</span>
+              <span>Ghi nhớ đăng nhập</span>
             </label>
+
             <button
               type="button"
               className="text-link forgot-link"
               onClick={onForgotPassword}
               disabled={isResettingPassword}
             >
-              {isResettingPassword ? 'Sending link…' : 'Forgot password?'}
+              {isResettingPassword ? 'Đang gửi liên kết…' : 'Quên mật khẩu?'}
             </button>
           </div>
+
           <button className="auth-submit" type="submit" disabled={isSubmitting}>
             {isSubmitting ? <LoaderCircle className="spin" size={18} /> : null}
-            {isSubmitting ? 'Signing in…' : 'Sign In'}
+            {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </button>
         </form>
       </AuthCard>

@@ -14,42 +14,42 @@ function ProjectExportModal({ projects, onClose, onExport }: ProjectExportModalP
   const [month, setMonth] = useState(() => format(new Date(), 'yyyy-MM'))
 
   return (
-    <Modal title="Export PJ projects" description="Download project data as an Excel workbook." onClose={onClose}>
+    <Modal title="Xuất danh sách PJ" description="Tải dữ liệu PJ dưới dạng file Excel." onClose={onClose}>
       <div className="modal-form">
         <label className="form-field">
-          <span>Export range</span>
+          <span>Phạm vi xuất</span>
           <select className="field-control" value={scope} onChange={(event) => setScope(event.target.value as 'all' | 'month')}>
-            <option value="all">All projects</option>
-            <option value="month">Projects starting in a month</option>
+            <option value="all">Tất cả PJ</option>
+            <option value="month">PJ bắt đầu trong một tháng</option>
           </select>
         </label>
         {scope === 'month' && (
           <label className="form-field">
-            <span>Start month</span>
+            <span>Tháng bắt đầu</span>
             <input
               className="field-control"
               type="month"
               value={month}
               onChange={(event) => setMonth(event.target.value)}
-              aria-label="Choose project start month to export"
+              aria-label="Chọn tháng bắt đầu của PJ cần xuất"
             />
           </label>
         )}
         <p className="field-hint">
           {scope === 'all'
-            ? `${projects.length} project${projects.length === 1 ? '' : 's'} will be included.`
-            : `${projects.filter((project) => project.startDate.startsWith(month)).length} project(s) start in this month.`}
-          {' '}Member names are included using their current profiles.
+            ? `Sẽ xuất ${projects.length} PJ.`
+            : `${projects.filter((project) => project.startDate.startsWith(month)).length} PJ bắt đầu trong tháng này.`}
+          {' '}Tên thành viên được lấy theo hồ sơ hiện tại.
         </p>
         <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose}>Cancel</button>
+          <button type="button" className="button button-outline" onClick={onClose}>Hủy</button>
           <button
             type="button"
             className="button button-primary"
             onClick={() => onExport(scope === 'month' ? month : undefined)}
             disabled={scope === 'month' && !month}
           >
-            Download Excel
+            Tải Excel
           </button>
         </div>
       </div>

@@ -5,12 +5,12 @@ import type { AppUser } from '../../dashboard/types'
 import Avatar from '../shared/Avatar'
 
 const pageTitles: Record<string, string> = {
-  '/dashboard': 'Dashboard',
-  '/dashboard/projects': 'PJ Management',
-  '/dashboard/members': 'House Members',
-  '/dashboard/artists': 'Artists',
-  '/dashboard/settings': 'Settings',
-  '/dashboard/vote-statistics': 'Vote Statistics',
+  '/dashboard': 'Tổng quan',
+  '/dashboard/projects': 'Quản lý PJ',
+  '/dashboard/members': 'Thành viên',
+  '/dashboard/artists': 'Nghệ sĩ',
+  '/dashboard/settings': 'Cài đặt',
+  '/dashboard/vote-statistics': 'Thống kê Vote',
 }
 
 interface HeaderProps {
@@ -24,12 +24,12 @@ function Header({ user, onOpenMenu, onSignOut }: HeaderProps) {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const { pathname } = useLocation()
   const title = pageTitles[pathname]
-    ?? (pathname.startsWith('/dashboard/vote-statistics') ? 'Vote Statistics' : 'Dashboard')
+    ?? (pathname.startsWith('/dashboard/vote-statistics') ? 'Thống kê Vote' : 'Tổng quan')
 
   return (
     <header className="app-header">
       <div className="header-title-group">
-        <button className="mobile-menu-button icon-button" aria-label="Open navigation" onClick={onOpenMenu}>
+        <button className="mobile-menu-button icon-button" aria-label="Mở menu điều hướng" onClick={onOpenMenu}>
           <Menu size={20} />
         </button>
         <div className="header-breadcrumb">
@@ -41,13 +41,13 @@ function Header({ user, onOpenMenu, onSignOut }: HeaderProps) {
       <div className="header-tools">
         <label className="header-search">
           <Search size={17} />
-          <input type="search" placeholder="Search your workspace" aria-label="Search your workspace" />
+          <input type="search" placeholder="Tìm kiếm trong không gian làm việc" aria-label="Tìm kiếm trong không gian làm việc" />
           <kbd>⌘ K</kbd>
         </label>
         <div className="header-popover-wrap">
           <button
             className="icon-button notification-button"
-            aria-label="Notifications"
+            aria-label="Thông báo"
             aria-expanded={notificationsOpen}
             onClick={() => {
               setNotificationsOpen((open) => !open)
@@ -59,8 +59,8 @@ function Header({ user, onOpenMenu, onSignOut }: HeaderProps) {
           </button>
           {notificationsOpen && (
             <div className="header-popover notification-popover">
-              <strong>All caught up</strong>
-              <p>New project and member activity will show up here.</p>
+              <strong>Bạn đã xem hết thông báo</strong>
+              <p>Hoạt động mới về dự án và thành viên sẽ hiển thị tại đây.</p>
             </div>
           )}
         </div>
@@ -84,12 +84,12 @@ function Header({ user, onOpenMenu, onSignOut }: HeaderProps) {
                 <span>{user.email}</span>
               </div>
               <Link to="/dashboard/settings" onClick={() => setUserMenuOpen(false)}>
-                <UserRound size={16} /> My Profile
+                <UserRound size={16} /> Hồ sơ của tôi
               </Link>
               <Link to="/dashboard/settings" onClick={() => setUserMenuOpen(false)}>
-                <Settings size={16} /> Settings
+                <Settings size={16} /> Cài đặt
               </Link>
-              <button onClick={onSignOut}>Sign Out</button>
+              <button onClick={onSignOut}>Đăng xuất</button>
             </div>
           )}
         </div>
