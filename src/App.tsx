@@ -21,6 +21,7 @@ const ProjectsPage = lazy(() => import('./features/projects/pages/ProjectsPage')
 const SettingsPage = lazy(() => import('./features/settings/pages/SettingsPage'))
 const RolesPage = lazy(() => import('./features/roles/pages/RolesPage'))
 const AccountApprovalsPage = lazy(() => import('./features/accounts/pages/AccountApprovalsPage'))
+const VoteStatisticsPage = lazy(() => import('./features/vote-statistics/pages/VoteStatisticsPage'))
 
 function PageLoading() {
   return <div className="page-loading"><span className="spinner" />Loading this workspace page…</div>
@@ -75,6 +76,9 @@ function AppRoutes() {
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<RequirePagePermission page="dashboard"><Suspense fallback={<PageLoading />}><DashboardHome /></Suspense></RequirePagePermission>} />
             <Route path="projects" element={<RequirePagePermission page="projects"><Suspense fallback={<PageLoading />}><ProjectsPage /></Suspense></RequirePagePermission>} />
+            <Route path="vote-statistics" element={<RequirePagePermission page="vote_statistics"><Suspense fallback={<PageLoading />}><VoteStatisticsPage /></Suspense></RequirePagePermission>} />
+            <Route path="vote-statistics/:monthKey" element={<RequirePagePermission page="vote_statistics"><Suspense fallback={<PageLoading />}><VoteStatisticsPage /></Suspense></RequirePagePermission>} />
+            <Route path="vote-statistics/:monthKey/:songId" element={<RequirePagePermission page="vote_statistics"><Suspense fallback={<PageLoading />}><VoteStatisticsPage /></Suspense></RequirePagePermission>} />
             <Route path="members" element={<RequirePagePermission page="members"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></RequirePagePermission>} />
             <Route path="artists" element={<RequirePagePermission page="members"><Suspense fallback={<PageLoading />}><ArtistsPage /></Suspense></RequirePagePermission>} />
             <Route path="settings" element={<RequirePagePermission page="settings"><Suspense fallback={<PageLoading />}><SettingsPage /></Suspense></RequirePagePermission>} />

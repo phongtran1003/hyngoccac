@@ -1,0 +1,232 @@
+import type {
+  VoteMonth,
+  VoteMonthStatus,
+  VoteSong,
+  VoteSongStatus,
+  VoteStatisticsArtist,
+} from '../../../dashboard/types'
+import { getAuthenticatedSupabaseClient } from '../../../services/auth.service'
+import { getAvatarDisplayUrl, resolveAvatarUrls } from '../../../services/avatar-storage.service'
+
+export async function listVoteStatistics(): Promise<VoteMonth[]> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { data, error } = await supabase.rpc('list_vote_statistics')
+  if (error) throw error
+  if (!Array.isArray(data)) return []
+
+  const months = data.map(mapMonth)
+  const signedUrls = await resolveAvatarUrls(
+    supabase,
+    months.flatMap((month) => month.songs.flatMap((song) =>
+      song.artists.flatMap((artist) => [artist.avatarPath, artist.accountAvatarUrl]),
+    )),
+  )
+  return months.map((month) => ({
+    ...month,
+    songs: month.songs.map((song) => ({
+      ...song,
+      artists: song.artists.map((artist) => ({
+        ...artist,
+        avatarUrl: getAvatarDisplayUrl(artist.avatarPath, signedUrls)
+          ?? getAvatarDisplayUrl(artist.accountAvatarUrl, signedUrls),
+      })),
+    })),
+  }))
+}
+
+export async function createVoteMonth(input: { month: number; year: number; description: string; status: VoteMonthStatus }): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('create_vote_month', {
+    p_month: input.month,
+    p_year: input.year,
+    p_description: input.description,
+    p_status: input.status,
+  })
+  if (error) throw error
+}
+
+export async function updateVoteMonth(id: string, input: { month: number; year: number; description: string; status: VoteMonthStatus }): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('update_vote_month', {
+    p_id: id,
+    p_month: input.month,
+    p_year: input.year,
+    p_description: input.description,
+    p_status: input.status,
+  })
+  if (error) throw error
+}
+
+export async function deleteVoteMonth(id: string, confirmDeleteSongs: boolean): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('delete_vote_month', {
+    p_id: id,
+    p_confirm_delete_songs: confirmDeleteSongs,
+  })
+  if (error) throw error
+}
+
+export async function createVoteSong(input: {
+  monthId: string
+  title: string
+  originalTitle: string
+  coverUrl: string
+  songUrl: string
+  originalArtist: string
+  voteDate: string
+  status: VoteSongStatus
+  notes: string
+  artistIds: string[]
+}): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('create_vote_song_with_artists', {
+    p_month_id: input.monthId,
+    p_title: input.title,
+    p_original_title: input.originalTitle,
+    p_cover_url: input.coverUrl,
+    p_song_url: input.songUrl,
+    p_original_artist: input.originalArtist,
+    p_vote_date: input.voteDate ? new Date(`${input.voteDate}T12:00:00`).toISOString() : null,
+    p_status: input.status,
+    p_notes: input.notes,
+    p_artist_ids: input.artistIds,
+  })
+  if (error) throw error
+}
+
+export async function updateVoteSong(id: string, input: {
+  monthId: string
+  title: string
+  originalTitle: string
+  coverUrl: string
+  songUrl: string
+  originalArtist: string
+  voteDate: string
+  status: VoteSongStatus
+  notes: string
+  artistIds: string[]
+}): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('update_vote_song_with_artists', {
+    p_id: id,
+    p_month_id: input.monthId,
+    p_title: input.title,
+    p_original_title: input.originalTitle,
+    p_cover_url: input.coverUrl,
+    p_song_url: input.songUrl,
+    p_original_artist: input.originalArtist,
+    p_vote_date: input.voteDate ? new Date(`${input.voteDate}T12:00:00`).toISOString() : null,
+    p_status: input.status,
+    p_notes: input.notes,
+    p_artist_ids: input.artistIds,
+  })
+  if (error) throw error
+}
+
+export async function deleteVoteSong(id: string): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('delete_vote_song', { p_id: id })
+  if (error) throw error
+}
+
+export async function addVoteSongArtists(songId: string, artistIds: string[], role: string, status: string): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('add_vote_song_artists', {
+    p_song_id: songId,
+    p_artist_ids: artistIds,
+    p_role: role,
+    p_status: status,
+  })
+  if (error) throw error
+}
+
+export async function updateVoteSongArtist(id: string, role: string, status: string): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('update_vote_song_artist', {
+    p_id: id,
+    p_role: role,
+    p_status: status,
+  })
+  if (error) throw error
+}
+
+export async function removeVoteSongArtist(id: string): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('remove_vote_song_artist', { p_id: id })
+  if (error) throw error
+}
+
+function mapMonth(row: unknown): VoteMonth {
+  if (!row || typeof row !== 'object') throw new Error('Vote months returned an invalid record.')
+  const value = row as Record<string, unknown>
+  if (
+    typeof value.month !== 'number'
+    || typeof value.year !== 'number'
+    || typeof value.month_id !== 'string'
+    || typeof value.status !== 'string'
+    || !Array.isArray(value.songs)
+  ) throw new Error('Vote months returned an unsupported record shape.')
+  return {
+    id: value.month_id,
+    month: value.month,
+    year: value.year,
+    description: typeof value.description === 'string' ? value.description : null,
+    status: value.status as VoteMonthStatus,
+    songs: value.songs.map(mapSong),
+  }
+}
+
+function mapSong(row: unknown): VoteSong {
+  if (!row || typeof row !== 'object') throw new Error('Vote songs returned an invalid record.')
+  const value = row as Record<string, unknown>
+  if (
+    typeof value.id !== 'string'
+    || typeof value.month_id !== 'string'
+    || typeof value.title !== 'string'
+    || typeof value.status !== 'string'
+    || typeof value.vote_count !== 'number'
+    || !Array.isArray(value.artists)
+  ) throw new Error('Vote songs returned an unsupported record shape.')
+  return {
+    id: value.id,
+    monthId: value.month_id,
+    title: value.title,
+    originalTitle: nullableText(value.original_title),
+    coverUrl: nullableText(value.cover_url),
+    songUrl: nullableText(value.song_url),
+    originalArtist: nullableText(value.original_artist),
+    voteDate: nullableText(value.vote_date),
+    status: value.status as VoteSongStatus,
+    notes: nullableText(value.notes),
+    createdAt: typeof value.created_at === 'string' ? value.created_at : '',
+    updatedAt: typeof value.updated_at === 'string' ? value.updated_at : '',
+    voteCount: value.vote_count,
+    artists: value.artists.map(mapArtist),
+  }
+}
+
+function mapArtist(row: unknown): VoteStatisticsArtist {
+  if (!row || typeof row !== 'object') throw new Error('Vote artists returned an invalid record.')
+  const value = row as Record<string, unknown>
+  if (typeof value.id !== 'string' || typeof value.stage_name !== 'string') {
+    throw new Error('Vote artists returned an unsupported record shape.')
+  }
+  return {
+    participationId: nullableText(value.participation_id) ?? undefined,
+    id: value.id,
+    stageName: value.stage_name,
+    status: value.status === 'inactive' ? 'inactive' : 'active',
+    username: nullableText(value.username),
+    accountId: nullableText(value.account_id),
+    accountStageName: nullableText(value.account_stage_name),
+    accountAvatarUrl: nullableText(value.account_avatar_url),
+    avatarPath: nullableText(value.avatar_path),
+    avatarUrl: null,
+    participationRole: nullableText(value.participation_role),
+    participationStatus: nullableText(value.participation_status),
+  }
+}
+
+function nullableText(value: unknown): string | null {
+  return typeof value === 'string' ? value : null
+}

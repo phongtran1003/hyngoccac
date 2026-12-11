@@ -10,6 +10,7 @@ const pageTitles: Record<string, string> = {
   '/dashboard/members': 'House Members',
   '/dashboard/artists': 'Artists',
   '/dashboard/settings': 'Settings',
+  '/dashboard/vote-statistics': 'Vote Statistics',
 }
 
 interface HeaderProps {
@@ -22,7 +23,8 @@ function Header({ user, onOpenMenu, onSignOut }: HeaderProps) {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const { pathname } = useLocation()
-  const title = pageTitles[pathname] ?? 'Dashboard'
+  const title = pageTitles[pathname]
+    ?? (pathname.startsWith('/dashboard/vote-statistics') ? 'Vote Statistics' : 'Dashboard')
 
   return (
     <header className="app-header">

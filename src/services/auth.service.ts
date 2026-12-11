@@ -26,6 +26,11 @@ async function loadAppUser(
   user: Session['user'],
 ): Promise<AppUser> {
   const { data, error } = await supabase.rpc('get_current_app_profile')
+  console.log('[AUTH RPC RESULT]', {
+  data,
+  error,
+  currentUser: supabase.auth.getUser(),
+})
   if (error) throw error
   if (!data || typeof data !== 'object') throw new Error('Your application profile could not be loaded.')
 

@@ -7,9 +7,12 @@ interface ModalProps {
   children: ReactNode
   onClose: () => void
   size?: 'md' | 'lg'
+  className?: string
 }
 
-function Modal({ title, description, children, onClose, size = 'md' }: ModalProps) {
+let openModalCount = 0
+
+function Modal({ title, description, children, onClose, size = 'md', className = '' }: ModalProps) {
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -18,10 +21,31 @@ function Modal({ title, description, children, onClose, size = 'md' }: ModalProp
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
 
+  useEffect(() => {
+    openModalCount += 1
+    const previousOverflow = document.body.style.overflow
+    const previousPaddingRight = document.body.style.paddingRight
+    if (openModalCount === 1) {
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+      document.body.style.overflow = 'hidden'
+      if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`
+    }
+    return () => {
+      openModalCount -= 1
+      if (openModalCount === 0) {
+        document.body.style.overflow = previousOverflow
+        document.body.style.paddingRight = previousPaddingRight
+      }
+    }
+  }, [])
+
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div
+      className={`modal-backdrop${className ? ` ${className}-backdrop` : ''}`}
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
       <section
-        className={`modal-panel modal-${size}`}
+        className={`modal-panel modal-${size}${className ? ` ${className}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

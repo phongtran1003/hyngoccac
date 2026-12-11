@@ -27,6 +27,16 @@ export const permissionCatalog: {
     ],
   },
   {
+    page: 'vote_statistics',
+    label: 'Vote Statistics',
+    actions: [
+      { action: 'view', label: 'View' },
+      { action: 'create', label: 'Create' },
+      { action: 'edit', label: 'Edit' },
+      { action: 'delete', label: 'Delete' },
+    ],
+  },
+  {
     page: 'settings',
     label: 'Settings',
     actions: [

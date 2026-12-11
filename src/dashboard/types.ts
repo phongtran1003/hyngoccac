@@ -2,7 +2,7 @@ export type MemberRole = 'admin' | 'qtv' | 'member'
 export type MemberStatus = 'active' | 'inactive'
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 export type ProjectStatus = 'completed' | 'in-progress' | 'overdue'
-export type PermissionPage = 'dashboard' | 'projects' | 'members' | 'settings'
+export type PermissionPage = 'dashboard' | 'projects' | 'members' | 'settings' | 'vote_statistics'
 export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'deactivate' | 'assign_role'
 
 export interface RolePermission {
@@ -70,6 +70,62 @@ export interface MusicProject {
   progress: number
   completed: boolean
   updatedAt: string
+}
+
+export interface VoteStatisticsArtist {
+  participationId?: string
+  id: string
+  stageName: string
+  status: MemberStatus
+  username: string | null
+  accountId: string | null
+  accountStageName: string | null
+  accountAvatarUrl: string | null
+  avatarPath: string | null
+  avatarUrl: string | null
+  participationRole: string | null
+  participationStatus: string | null
+}
+
+export interface VoteStatisticsSong {
+  id: string
+  songName: string
+  startDate: string
+  deadline: string
+  progress: number
+  completed: boolean
+  updatedAt: string
+  voteCount: number
+  artists: VoteStatisticsArtist[]
+}
+
+export type VoteMonthStatus = 'planning' | 'open' | 'closed'
+export type VoteSongStatus = 'planning' | 'voting' | 'completed' | 'cancelled'
+
+export interface VoteMonth {
+  id: string
+  month: number
+  year: number
+  description: string | null
+  status: VoteMonthStatus
+  songs: VoteSong[]
+}
+
+export interface VoteSong {
+  id: string
+  monthId: string
+  title: string
+  originalTitle: string | null
+  coverUrl: string | null
+  songUrl: string | null
+  originalArtist: string | null
+  voteDate: string | null
+  status: VoteSongStatus
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+  voteCount: number
+  artists: VoteStatisticsArtist[]
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system'

@@ -11,7 +11,7 @@ function AuthLayout({ children }: AuthLayoutProps) {
       <aside className="auth-art" aria-label="Hy Ngọc Các community">
         <div className="art-topline">
           <div className="brand-mark">
-            <AudioLines size={21} strokeWidth={2} />
+            <img src="/373.jpg" alt="Hy Ngọc Các" />
           </div>
           <span>Hy Ngọc Các</span>
         </div>
@@ -47,7 +47,7 @@ function AuthLayout({ children }: AuthLayoutProps) {
       </aside>
       <section className="auth-panel">
         <div className="mobile-brand">
-          <div className="brand-mark"><AudioLines size={20} /></div>
+          <div className="brand-mark"><img src="/373.jpg" alt="Hy Ngọc Các" /></div>
           <span>Hy Ngọc Các</span>
         </div>
         {children}

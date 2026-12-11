@@ -9,6 +9,7 @@ import {
   Users,
   Mic2,
   X,
+  BarChart3,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { hasPermission } from '../../dashboard/permissions'
@@ -28,6 +29,7 @@ const navigation: {
 }[] = [
   { label: 'Dashboard', to: '/dashboard', Icon: LayoutDashboard, end: true, page: 'dashboard' },
   { label: 'PJ Management', to: '/dashboard/projects', Icon: Music2, end: false, page: 'projects' },
+  { label: 'Vote Statistics', to: '/dashboard/vote-statistics', Icon: BarChart3, end: false, page: 'vote_statistics' },
   { label: 'House Members', to: '/dashboard/members', Icon: Users, end: false, page: 'members' },
   { label: 'Account Approvals', to: '/dashboard/approvals', Icon: ShieldCheck, end: false, approvalManagerOnly: true },
   { label: 'Artists', to: '/dashboard/artists', Icon: Mic2, end: false, page: 'members' },
@@ -65,7 +67,7 @@ function Sidebar({
       {mobileOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={onCloseMobile} />}
       <aside className={`app-sidebar${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-open' : ''}`}>
         <div className="sidebar-brand">
-        <div className="sidebar-brand-mark"><img src="/bia.jpeg" alt="Hy Ngọc Các" /></div>
+          <div className="sidebar-brand-mark"><img src="/373.jpg" alt="Hy Ngọc Các" /></div>
           {!collapsed && <span>Hy Ngọc Các <strong>Manager</strong></span>}
           <button className="mobile-close icon-button" aria-label="Close navigation" onClick={onCloseMobile}>
             <X size={18} />
