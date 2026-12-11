@@ -3682,12 +3682,29 @@ select.field-control {
 @media (max-width: 760px) {
   html,
   body {
+    width: 100%;
+    max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  #root,
+  .dashboard-frame {
+    width: 100%;
+    max-width: 100%;
   }
 
   .dashboard-frame {
     min-height: 0;
     overflow-x: clip;
+  }
+
+  .dashboard-content,
+  .dashboard-page,
+  .data-card,
+  .table-scroll {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .dashboard-main {
@@ -3769,5 +3786,25 @@ select.field-control {
 @media (max-width: 760px) {
   .storage-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* iOS Safari zooms into any focused field under 16px; keep fields at 16px on touch screens. */
+@media (pointer: coarse), (max-width: 760px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .vote-detail-card,
+  .vote-detail-heading,
+  .vote-summary-grid,
+  .vote-month-grid,
+  .vote-artist-grid {
+    min-width: 0;
+    max-width: 100%;
   }
 }
