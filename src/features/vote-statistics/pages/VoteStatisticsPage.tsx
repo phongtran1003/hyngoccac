@@ -960,8 +960,9 @@ function SongFormModal({
   })
 
   const existingArtistIds = new Set(song?.artists.map((artist) => artist.id) ?? [])
+  const artistSearchTerm = artistSearch.trim().toLowerCase()
   const visibleArtists = artists.filter((artist) =>
-    artist.stageName.toLowerCase().includes(artistSearch.trim().toLowerCase()),
+    `${artist.stageName} ${artist.facebookName ?? ''}`.toLowerCase().includes(artistSearchTerm),
   )
 
   return (
@@ -1020,7 +1021,7 @@ function SongFormModal({
             <input
               value={artistSearch}
               onChange={(event) => setArtistSearch(event.target.value)}
-              placeholder="Tìm nghệ sĩ theo nghệ danh"
+              placeholder="Tìm nghệ sĩ theo nghệ danh hoặc tên Facebook"
             />
           </label>
 
@@ -1058,6 +1059,7 @@ function SongFormModal({
                           : artist.status === 'active' ? 'Đang hoạt động' : 'Không hoạt động'}
                       </small>
                     </span>
+                     <p>{artist.facebookName || 'Chưa cập nhật tên Facebook'}</p>
                   </label>
                 )
               })}
@@ -1174,8 +1176,9 @@ function AddArtistsModal({
   const [selected, setSelected] = useState<string[]>([])
   const existingIds = new Set(song.artists.map((artist) => artist.id))
 
+  const searchTerm = search.trim().toLowerCase()
   const visibleArtists = artists.filter((artist) =>
-    artist.stageName.toLowerCase().includes(search.trim().toLowerCase()),
+    `${artist.stageName} ${artist.facebookName ?? ''}`.toLowerCase().includes(searchTerm),
   )
 
   return (
@@ -1191,7 +1194,7 @@ function AddArtistsModal({
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Tìm kiếm nghệ sĩ"
+            placeholder="Tìm nghệ sĩ theo nghệ danh hoặc tên Facebook"
           />
         </label>
 

@@ -200,7 +200,7 @@ function mapSong(row: unknown): VoteSong {
     notes: nullableText(value.notes),
     createdAt: typeof value.created_at === 'string' ? value.created_at : '',
     updatedAt: typeof value.updated_at === 'string' ? value.updated_at : '',
-    voteCount: value.vote_count,
+    voteCount: value.artists.length,
     artists: value.artists.map(mapArtist),
   }
 }

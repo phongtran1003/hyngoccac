@@ -24,12 +24,22 @@ describe('vote statistics month grouping', () => {
   it('sorts months newest first and formats month labels', () => {
     const cards = buildMonthCards([
       { id: 'november', month: 11, year: 2026, description: null, status: 'planning', songs: [song({ id: 'november-song', monthId: 'november' })] },
-      { id: 'december', month: 12, year: 2026, description: null, status: 'open', songs: [song({ id: 'december-a', monthId: 'december', voteCount: 8 }), song({ id: 'december-b', monthId: 'december', status: 'voting', voteCount: 6 })] },
+      {
+        id: 'december',
+        month: 12,
+        year: 2026,
+        description: null,
+        status: 'open',
+        songs: [
+          song({ id: 'december-a', monthId: 'december', voteCount: 2 }),
+          song({ id: 'december-b', monthId: 'december', status: 'voting', voteCount: 1 }),
+        ],
+      },
     ])
 
     expect(cards.map((card) => card.key)).toEqual(['2026-12', '2026-11'])
-    expect(formatMonth(12, 2026)).toBe('December 2026')
-    expect(cards[0].totalVotes).toBe(14)
+    expect(formatMonth(12, 2026)).toBe('Tháng 12 năm 2026')
+    expect(cards[0].totalVotes).toBe(3)
     expect(cards[0].completedSongs).toBe(1)
     expect(cards[0].ongoingSongs).toBe(1)
   })

@@ -60,6 +60,8 @@ describe('artist service', () => {
       data: [{
         id: 'artist-1',
         stage_name: 'Shyn',
+        facebook_name: null,
+        facebook_url: null,
         status: 'active',
         username: null,
         account_id: null,
@@ -74,6 +76,8 @@ describe('artist service', () => {
     await expect(listArtists()).resolves.toEqual([{
       id: 'artist-1',
       stageName: 'Shyn',
+      facebookName: null,
+      facebookUrl: null,
       status: 'active',
       username: null,
       accountId: null,
@@ -93,6 +97,8 @@ describe('artist service', () => {
       data: [{
         id: 'artist-1',
         stage_name: 'Shyn',
+        facebook_name: 'Shyn Facebook',
+        facebook_url: 'https://facebook.com/shyn',
         status: 'active',
         username: 'shyn',
         account_id: 'member-1',
@@ -110,6 +116,8 @@ describe('artist service', () => {
 
     await expect(listArtists()).resolves.toMatchObject([{
       accountId: 'member-1',
+      facebookName: 'Shyn Facebook',
+      facebookUrl: 'https://facebook.com/shyn',
       avatarPath,
       avatarUrl: 'https://storage.example/avatar',
       accountAvatarRef: avatarPath,
@@ -122,13 +130,39 @@ describe('artist service', () => {
     singleMock.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } })
 
     await expect(createArtist('  Shyn  ')).rejects.toThrow('An artist with this stage name already exists.')
-    expect(insertMock).toHaveBeenCalledWith({ stage_name: 'Shyn', status: 'active' })
+    expect(insertMock).toHaveBeenCalledWith({
+      stage_name: 'Shyn',
+      status: 'active',
+      facebook_name: null,
+      facebook_url: null,
+    })
   })
 
   it('returns the created artist ID for avatar upload after creation', async () => {
     singleMock.mockResolvedValue({ data: { id: 'artist-1' }, error: null })
 
     await expect(createArtist('Shyn')).resolves.toBe('artist-1')
+  })
+
+  it('saves Facebook details when creating and updating an artist', async () => {
+    singleMock.mockResolvedValue({ data: { id: 'artist-1' }, error: null })
+    maybeSingleMock.mockResolvedValue({ data: { id: 'artist-1' }, error: null })
+
+    await expect(createArtist('Shyn', 'active', 'Shyn Facebook', 'https://facebook.com/shyn')).resolves.toBe('artist-1')
+    expect(insertMock).toHaveBeenCalledWith({
+      stage_name: 'Shyn',
+      status: 'active',
+      facebook_name: 'Shyn Facebook',
+      facebook_url: 'https://facebook.com/shyn',
+    })
+
+    await updateArtist('artist-1', 'Shyn', 'active', 'Shyn FB', 'https://facebook.com/shyn')
+    expect(updateMock).toHaveBeenCalledWith({
+      stage_name: 'Shyn',
+      status: 'active',
+      facebook_name: 'Shyn FB',
+      facebook_url: 'https://facebook.com/shyn',
+    })
   })
 
   it('reports a duplicate stage name when an artist is edited', async () => {

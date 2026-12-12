@@ -26,6 +26,8 @@ function ArtistsPage() {
   const [deleting, setDeleting] = useState<Artist | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [stageName, setStageName] = useState('')
+  const [facebookName, setFacebookName] = useState('')
+  const [facebookUrl, setFacebookUrl] = useState('')
   const [status, setStatus] = useState<MemberStatus>('active')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
@@ -37,7 +39,12 @@ function ArtistsPage() {
   }, [avatarPreviewUrl])
 
   const createMutation = useMutation({
-    mutationFn: ({ stageName, status }: { stageName: string; status: MemberStatus }) => createArtist(stageName, status),
+    mutationFn: ({ stageName, status, facebookName, facebookUrl }: {
+      stageName: string
+      status: MemberStatus
+      facebookName: string | null
+      facebookUrl: string | null
+    }) => createArtist(stageName, status, facebookName, facebookUrl),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['artists'] })
       await queryClient.invalidateQueries({ queryKey: ['members'] })
@@ -54,7 +61,13 @@ function ArtistsPage() {
     },
   })
   const updateMutation = useMutation({
-    mutationFn: ({ id, name, status }: { id: string; name: string; status: MemberStatus }) => updateArtist(id, name, status),
+    mutationFn: ({ id, name, status, facebookName, facebookUrl }: {
+      id: string
+      name: string
+      status: MemberStatus
+      facebookName: string | null
+      facebookUrl: string | null
+    }) => updateArtist(id, name, status, facebookName, facebookUrl),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['artists'] })
       await queryClient.invalidateQueries({ queryKey: ['members'] })
@@ -77,7 +90,7 @@ function ArtistsPage() {
 
   const visibleArtists = useMemo(
     () => artists.filter((artist) =>
-      `${artist.stageName} ${artist.username ?? ''} ${artist.accountStageName ?? ''}`.toLowerCase().includes(search.toLowerCase())
+      `${artist.stageName} ${artist.username ?? ''} ${artist.accountStageName ?? ''} ${artist.facebookName ?? ''}`.toLowerCase().includes(search.toLowerCase())
       && (statusFilter === 'all' || artist.status === statusFilter)),
     [artists, search, statusFilter],
   )
@@ -85,6 +98,8 @@ function ArtistsPage() {
   const openCreate = () => {
     setEditing(null)
     setStageName('')
+    setFacebookName('')
+    setFacebookUrl('')
     setStatus('active')
     setAvatarFile(null)
     setAvatarPreviewUrl(null)
@@ -96,6 +111,8 @@ function ArtistsPage() {
   const openEdit = (artist: Artist) => {
     setEditing(artist)
     setStageName(artist.stageName)
+    setFacebookName(artist.facebookName ?? '')
+    setFacebookUrl(artist.facebookUrl ?? '')
     setStatus(artist.status)
     setAvatarFile(null)
     setAvatarPreviewUrl(null)
@@ -148,12 +165,25 @@ function ArtistsPage() {
       let targetArtist = editing
       let profileRefreshError: unknown = null
       if (targetArtist) {
-        await updateMutation.mutateAsync({ id: targetArtist.id, name: stageName, status })
+        await updateMutation.mutateAsync({
+          id: targetArtist.id,
+          name: stageName,
+          status,
+          facebookName: facebookName.trim() || null,
+          facebookUrl: facebookUrl.trim() || null,
+        })
       } else {
-        const id = await createMutation.mutateAsync({ stageName, status })
+        const id = await createMutation.mutateAsync({
+          stageName,
+          status,
+          facebookName: facebookName.trim() || null,
+          facebookUrl: facebookUrl.trim() || null,
+        })
         targetArtist = {
           id,
           stageName: stageName.trim(),
+          facebookName: facebookName.trim() || null,
+          facebookUrl: facebookUrl.trim() || null,
           status,
           username: null,
           accountId: null,
@@ -230,7 +260,7 @@ function ArtistsPage() {
         <div className="table-toolbar">
           <label className="toolbar-search">
             <Search size={17} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm nghệ sĩ hoặc tên đăng nhập" aria-label="Tìm kiếm nghệ sĩ" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm nghệ sĩ, tên đăng nhập hoặc Facebook" aria-label="Tìm kiếm nghệ sĩ" />
           </label>
           <div className="toolbar-filters">
             <label className="filter-control">
@@ -249,13 +279,19 @@ function ArtistsPage() {
         ) : (
           <div className="table-scroll">
             <table className="data-table members-table artists-table">
-              <thead><tr><th>STT</th><th>Ảnh đại diện</th><th>Nghệ sĩ</th><th>Tài khoản</th><th>Ngày tạo</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+              <thead><tr><th>STT</th><th>Ảnh đại diện</th><th>Nghệ sĩ</th><th>Tên Facebook</th><th>Link Facebook</th><th>Tài khoản</th><th>Ngày tạo</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
               <tbody>
                 {visibleArtists.map((artist, index) => (
                   <tr key={artist.id}>
                     <td>{index + 1}</td>
                     <td><Avatar name={artist.stageName} src={artist.avatarUrl ?? undefined} /></td>
                     <td><strong>{artist.stageName}</strong></td>
+                    <td>{artist.facebookName || <span className="empty-note">Chưa có</span>}</td>
+                    <td>
+                      {artist.facebookUrl
+                        ? <a href={artist.facebookUrl} target="_blank" rel="noreferrer">Mở Facebook</a>
+                        : <span className="empty-note">Chưa có</span>}
+                    </td>
                     <td>
                       {artist.accountId ? (
                         <div className="artist-account-cell">
@@ -291,6 +327,14 @@ function ArtistsPage() {
             <label className="form-field">
               <span>Nghệ danh</span>
               <input className="field-control" value={stageName} onChange={(event) => setStageName(event.target.value)} autoFocus required maxLength={100} placeholder="Nhập nghệ danh" />
+            </label>
+            <label className="form-field">
+              <span>Tên Facebook</span>
+              <input className="field-control" value={facebookName} onChange={(event) => setFacebookName(event.target.value)} maxLength={100} placeholder="Nhập tên Facebook" />
+            </label>
+            <label className="form-field">
+              <span>Link Facebook</span>
+              <input className="field-control" type="url" value={facebookUrl} onChange={(event) => setFacebookUrl(event.target.value)} maxLength={500} placeholder="https://facebook.com/..." />
             </label>
             <label className="form-field">
               <span>Trạng thái</span>

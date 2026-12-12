@@ -43,6 +43,8 @@ export interface Member {
 export interface Artist {
   id: string
   stageName: string
+  facebookName: string | null
+  facebookUrl: string | null
   status: MemberStatus
   username: string | null
   accountId: string | null

@@ -30,6 +30,8 @@ const members: Artist[] = [
   {
     id: 'member-1',
     stageName: 'Singer',
+    facebookName: null,
+    facebookUrl: null,
     status: 'active',
     username: 'singer',
     accountId: null,

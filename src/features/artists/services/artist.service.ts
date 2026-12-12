@@ -24,25 +24,46 @@ export async function listArtists(): Promise<Artist[]> {
   }))
 }
 
-export async function createArtist(stageName: string, status: MemberStatus = 'active'): Promise<string> {
+export async function createArtist(
+  stageName: string,
+  status: MemberStatus = 'active',
+  facebookName: string | null = null,
+  facebookUrl: string | null = null,
+): Promise<string> {
   const name = stageName.trim()
   if (!name) throw new Error('Artist name is required.')
 
   const supabase = await getAuthenticatedSupabaseClient()
-  const { data, error } = await supabase.from('artists').insert({ stage_name: name, status }).select('id').single()
+  const { data, error } = await supabase.from('artists').insert({
+    stage_name: name,
+    status,
+    facebook_name: facebookName,
+    facebook_url: facebookUrl,
+  }).select('id').single()
   if (error) throwArtistError(error)
   if (!data || typeof data.id !== 'string') throw new Error('The artist was created but its ID could not be loaded.')
   return data.id
 }
 
-export async function updateArtist(id: string, stageName: string, status: MemberStatus): Promise<void> {
+export async function updateArtist(
+  id: string,
+  stageName: string,
+  status: MemberStatus,
+  facebookName: string | null = null,
+  facebookUrl: string | null = null,
+): Promise<void> {
   const name = stageName.trim()
   if (!name) throw new Error('Artist name is required.')
 
   const supabase = await getAuthenticatedSupabaseClient()
   const { data, error } = await supabase
     .from('artists')
-    .update({ stage_name: name, status })
+    .update({
+      stage_name: name,
+      status,
+      facebook_name: facebookName,
+      facebook_url: facebookUrl,
+    })
     .eq('id', id)
     .select('id')
     .maybeSingle()
@@ -159,6 +180,8 @@ function mapArtist(row: unknown): Artist {
     || typeof value.stage_name !== 'string'
     || !isMemberStatus(value.status)
     || typeof value.created_at !== 'string'
+    || !isNullableString(value.facebook_name)
+    || !isNullableString(value.facebook_url)
     || (value.username !== null && typeof value.username !== 'string')
     || !isNullableString(value.account_id)
     || !isNullableString(value.account_stage_name)
@@ -170,6 +193,8 @@ function mapArtist(row: unknown): Artist {
   return {
     id: value.id,
     stageName: value.stage_name,
+    facebookName: value.facebook_name,
+    facebookUrl: value.facebook_url,
     status: value.status,
     username: typeof value.username === 'string' ? value.username : null,
     accountId: typeof value.account_id === 'string' ? value.account_id : null,
