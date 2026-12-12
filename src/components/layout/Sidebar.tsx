@@ -12,6 +12,7 @@ import {
   BarChart3,
   Database,
   Download,
+  UserCheck,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
@@ -35,8 +36,8 @@ const navigation: {
   { label: 'Quản lý PJ', to: '/dashboard/projects', Icon: Music2, end: false, page: 'projects' },
   { label: 'Thống kê Vote', to: '/dashboard/vote-statistics', Icon: BarChart3, end: false, page: 'vote_statistics' },
   { label: 'Thành viên', to: '/dashboard/members', Icon: Users, end: false, page: 'members' },
-  { label: 'Duyệt tài khoản', to: '/dashboard/approvals', Icon: ShieldCheck, end: false, approvalManagerOnly: true },
   { label: 'Nghệ sĩ', to: '/dashboard/artists', Icon: Mic2, end: false, page: 'members' },
+  { label: 'Duyệt tài khoản', to: '/dashboard/approvals', Icon: UserCheck, end: false, approvalManagerOnly: true },
   { label: 'Cài đặt', to: '/dashboard/settings', Icon: Settings, end: false, page: 'settings' },
   { label: 'Dung lượng', to: '/dashboard/storage', Icon: Database, end: false, adminOnly: true },
   { label: 'Vai trò & Quyền', to: '/dashboard/roles', Icon: ShieldCheck, end: false, adminOnly: true },
