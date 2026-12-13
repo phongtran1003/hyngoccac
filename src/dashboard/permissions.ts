@@ -44,6 +44,16 @@ export const permissionCatalog: {
       { action: 'edit', label: 'Sửa' },
     ],
   },
+  {
+    page: 'tiktok_releases',
+    label: 'Phát hành TikTok',
+    actions: [
+      { action: 'view', label: 'Xem' },
+      { action: 'create', label: 'Tạo' },
+      { action: 'edit', label: 'Sửa' },
+      { action: 'delete', label: 'Xóa' },
+    ],
+  },
 ]
 
 export function hasPermission(

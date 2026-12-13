@@ -218,7 +218,7 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
             }}
           />
           <span className="switch-track" aria-hidden="true" />
-          <span><strong>Đánh dấu hoàn thành</strong><small>Bài hát đã hoàn thành luôn hiển thị 100%.</small></span>
+          <span><strong>Đánh dấu hoàn thành</strong><small>Bài hát đã hoàn thành luôn hiển thị 100% và được đưa vào Phát hành TikTok.</small></span>
         </label>
         <div className="modal-actions">
           <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Hủy</button>

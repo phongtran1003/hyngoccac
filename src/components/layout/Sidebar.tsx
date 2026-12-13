@@ -13,6 +13,7 @@ import {
   Database,
   Download,
   UserCheck,
+  Video,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
@@ -39,6 +40,7 @@ const navigation: {
   { label: 'Nghệ sĩ', to: '/dashboard/artists', Icon: Mic2, end: false, page: 'members' },
   { label: 'Duyệt tài khoản', to: '/dashboard/approvals', Icon: UserCheck, end: false, approvalManagerOnly: true },
   { label: 'Cài đặt', to: '/dashboard/settings', Icon: Settings, end: false, page: 'settings' },
+  { label: 'Phát hành TikTok', to: '/dashboard/tiktok-releases', Icon: Video, end: false, page: 'tiktok_releases' },
   { label: 'Dung lượng', to: '/dashboard/storage', Icon: Database, end: false, adminOnly: true },
   { label: 'Vai trò & Quyền', to: '/dashboard/roles', Icon: ShieldCheck, end: false, adminOnly: true },
 ]

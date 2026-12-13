@@ -47,6 +47,7 @@ function ProjectsPage() {
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['projects'] }),
       queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] }),
+      queryClient.invalidateQueries({ queryKey: ['tiktok_releases'] }),
     ]),
   })
   const updateMutation = useMutation({
@@ -54,6 +55,7 @@ function ProjectsPage() {
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['projects'] }),
       queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] }),
+      queryClient.invalidateQueries({ queryKey: ['tiktok_releases'] }),
     ]),
   })
   const deleteMutation = useMutation({
@@ -94,10 +96,14 @@ function ProjectsPage() {
     try {
       if (editing) {
         await updateMutation.mutateAsync({ id: editing.id, values })
-        toast.success(`Đã cập nhật ${values.songName}.`)
+        toast.success(values.completed || values.progress >= 100
+          ? `Đã hoàn thành ${values.songName}. Bản ghi đã được đưa vào trang Phát hành TikTok.`
+          : `Đã cập nhật ${values.songName}.`)
       } else {
         await createMutation.mutateAsync(values)
-        toast.success(`Đã thêm ${values.songName} vào Quản lý PJ.`)
+        toast.success(values.completed || values.progress >= 100
+          ? `Đã thêm ${values.songName} vào Quản lý PJ và Phát hành TikTok.`
+          : `Đã thêm ${values.songName} vào Quản lý PJ.`)
       }
       setFormOpen(false)
       setEditing(null)

@@ -2,7 +2,7 @@ export type MemberRole = 'admin' | 'qtv' | 'member'
 export type MemberStatus = 'active' | 'inactive'
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 export type ProjectStatus = 'completed' | 'in-progress' | 'overdue'
-export type PermissionPage = 'dashboard' | 'projects' | 'members' | 'settings' | 'vote_statistics'
+export type PermissionPage = 'dashboard' | 'projects' | 'members' | 'settings' | 'vote_statistics' | 'tiktok_releases'
 export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'deactivate' | 'assign_role'
 
 export interface RolePermission {
@@ -72,6 +72,28 @@ export interface MusicProject {
   progress: number
   completed: boolean
   updatedAt: string
+}
+
+export type TikTokReleaseStatus = 'pending' | 'preparing' | 'ready' | 'published' | 'cancelled'
+
+export interface TikTokRelease {
+  id: string
+  projectId: string
+  status: TikTokReleaseStatus
+  assignedTo: string | null
+  notes: string | null
+  tiktokUrl: string | null
+  publishedAt: string | null
+  completedAt: string | null
+  createdAt: string
+  updatedAt: string
+  songName: string
+  startDate: string
+  deadline: string
+  projectCompleted: boolean
+  projectUpdatedAt: string
+  memberIds: string[]
+  assignedToName: string | null
 }
 
 export interface VoteStatisticsArtist {

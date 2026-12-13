@@ -1060,6 +1060,31 @@
   background: var(--surface-soft);
 }
 
+.status-pending {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+
+.status-preparing {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.status-ready {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.status-published {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.status-cancelled {
+  color: var(--muted);
+  background: var(--surface-soft);
+}
+
 .overdue-date {
   color: var(--red) !important;
   font-weight: 650;
@@ -1780,6 +1805,78 @@ select.field-control {
   color: var(--text);
   font-size: 11px;
   font-weight: 650;
+}
+
+.detail-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.detail-info-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-field-label {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.detail-tiktok-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.detail-tiktok-link:hover {
+  text-decoration: underline;
+}
+
+.detail-notes {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.detail-project-info {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.detail-project-info h3 {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.link-button {
+  color: var(--primary);
+  background: transparent;
+}
+
+.link-button:hover {
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .detail-member-row {
