@@ -60,11 +60,18 @@ function TikTokReleasesPage() {
   const canEdit = hasPermission(user, 'tiktok_releases', 'edit')
   const canDelete = hasPermission(user, 'tiktok_releases', 'delete')
 
-  const { data: releases = [], isLoading, isError } = useQuery({
+  const { data: fetchedReleases = [], isLoading, isError } = useQuery({
     queryKey: ['tiktok_releases'],
     queryFn: listTikTokReleases,
     enabled: canView,
   })
+
+  // Ban ghi cua PJ da bi bo hoan thanh khong con xuat hien o trang nay
+  // (tru ban da dang TikTok) - DB trigger cung xoa, loc them o day de chac chan.
+  const releases = useMemo(
+    () => fetchedReleases.filter((release) => release.projectCompleted || release.status === 'published'),
+    [fetchedReleases],
+  )
 
   // memberIds cua release la artist_id (project_members.artist_id) -> dung danh sach Artist.
   const { data: artists = [], isLoading: membersLoading } = useQuery({

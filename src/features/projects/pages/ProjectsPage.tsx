@@ -95,10 +95,14 @@ function ProjectsPage() {
   const handleSave = async (values: ProjectFormValues) => {
     try {
       if (editing) {
+        const wasCompleted = editing.completed || editing.progress >= 100
+        const isCompleted = values.completed || values.progress >= 100
         await updateMutation.mutateAsync({ id: editing.id, values })
-        toast.success(values.completed || values.progress >= 100
+        toast.success(isCompleted
           ? `Đã hoàn thành ${values.songName}. Bản ghi đã được đưa vào trang Phát hành TikTok.`
-          : `Đã cập nhật ${values.songName}.`)
+          : wasCompleted
+            ? `Đã cập nhật ${values.songName}. Bản ghi phát hành TikTok chưa đăng đã được gỡ khỏi trang Phát hành TikTok.`
+            : `Đã cập nhật ${values.songName}.`)
       } else {
         await createMutation.mutateAsync(values)
         toast.success(values.completed || values.progress >= 100
