@@ -48,7 +48,7 @@ function RolesPage() {
   const save = async (role: HouseRole, permissions: RolePermission[]) => {
     try {
       await saveMutation.mutateAsync({ id: role.id, name: role.name, permissions })
-      toast.success('Đã cập nhật quyền thành viên.')
+      toast.success(`Đã cập nhật quyền ${role.name}.`)
       setFormOpen(false)
       setEditing(null)
     } catch (error) {
@@ -60,7 +60,7 @@ function RolesPage() {
     <div className="dashboard-page">
       <PageHeader
         title="Vai trò & Phân quyền"
-        subtitle="Quản lý quyền truy cập của Thành viên. Vai trò Admin và QTV được cố định."
+        subtitle="Quản lý quyền truy cập của Thành viên và QTV. Vai trò Admin được cố định."
       />
 
       <section className="data-card">
@@ -97,7 +97,7 @@ function RolesPage() {
                       {role.isSystemAdmin
                         ? 'Toàn quyền trên tất cả trang và chức năng'
                         : role.id === 'qtv'
-                          ? 'Quyền Thành viên và phê duyệt tài khoản'
+                          ? `${describePermissions(role.permissions)} · Phê duyệt tài khoản và ghi âm`
                           : describePermissions(role.permissions)}
                     </td>
 
@@ -108,13 +108,13 @@ function RolesPage() {
                         </span>
                       ) : (
                         <span className="role-badge role-member">
-                          {role.id === 'qtv' ? 'Cố định' : 'Tiêu chuẩn'}
+                          {role.id === 'qtv' ? 'Cấu hình được' : 'Tiêu chuẩn'}
                         </span>
                       )}
                     </td>
 
                     <td>
-                      {role.id === 'member' && (
+                      {(role.id === 'member' || role.id === 'qtv') && (
                         <div className="row-actions">
                           <button
                             className="icon-button"
@@ -173,7 +173,13 @@ function RoleFormModal({
   onClose: () => void
   onSave: (role: HouseRole, permissions: RolePermission[]) => Promise<void>
 }) {
-  const [permissions, setPermissions] = useState<RolePermission[]>(role.permissions)
+  const [permissions, setPermissions] = useState<RolePermission[]>(() =>
+    role.id === 'qtv'
+      ? role.permissions.filter(
+          (permission) => permission.page !== 'members' || permission.action === 'view',
+        )
+      : role.permissions,
+  )
 
   const togglePermission = (page: PermissionPage, action: PermissionAction, checked: boolean) => {
     setPermissions((current) => {
@@ -196,8 +202,8 @@ function RoleFormModal({
 
   return (
     <Modal
-      title="Chỉnh sửa quyền Thành viên"
-      description="Quyền của Admin và QTV được cố định và không thể thay đổi tại đây."
+      title={`Chỉnh sửa quyền ${role.name}`}
+      description="Vai trò Admin cố định. QTV không thể chỉnh sửa thành viên, đổi trạng thái tài khoản hoặc gán vai trò."
       onClose={onClose}
     >
       <form className="modal-form" onSubmit={submit}>
@@ -214,7 +220,13 @@ function RoleFormModal({
                       checked={permissions.some(
                         (permission) => permission.page === page && permission.action === action
                       )}
-                      disabled={page === 'members' && ['deactivate', 'assign_role'].includes(action)}
+                      disabled={
+                        page === 'members' &&
+                        (
+                          ['deactivate', 'assign_role'].includes(action) ||
+                          (role.id === 'qtv' && action === 'edit')
+                        )
+                      }
                       onChange={(event) =>
                         togglePermission(page, action, event.target.checked)
                       }
@@ -228,7 +240,7 @@ function RoleFormModal({
         </div>
 
         <p className="role-permission-note">
-          Chỉ Admin mới có quyền phân vai trò hoặc thay đổi trạng thái tài khoản.
+          Chỉ Admin mới có quyền sửa thông tin thành viên, phân vai trò hoặc thay đổi trạng thái tài khoản.
         </p>
 
         <div className="modal-actions">

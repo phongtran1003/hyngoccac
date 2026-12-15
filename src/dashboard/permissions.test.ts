@@ -32,6 +32,22 @@ describe('role permissions', () => {
     expect(hasPermission(user, 'members', 'deactivate')).toBe(false)
   })
 
+  it('allows QTV project creation and editing without granting deletion', () => {
+    const user = {
+      isAdmin: false,
+      role: 'qtv' as const,
+      permissions: [
+        { page: 'projects' as const, action: 'view' as const },
+        { page: 'projects' as const, action: 'create' as const },
+        { page: 'projects' as const, action: 'edit' as const },
+      ],
+    }
+
+    expect(hasPermission(user, 'projects', 'create')).toBe(true)
+    expect(hasPermission(user, 'projects', 'edit')).toBe(true)
+    expect(hasPermission(user, 'projects', 'delete')).toBe(false)
+  })
+
   it('rejects permission pairs that do not belong to a page', () => {
     expect(isRolePermission({ page: 'dashboard', action: 'delete' })).toBe(false)
     expect(isRolePermission({ page: 'members', action: 'edit' })).toBe(true)
