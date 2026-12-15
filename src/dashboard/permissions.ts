@@ -54,6 +54,21 @@ export const permissionCatalog: {
       { action: 'delete', label: 'Xóa' },
     ],
   },
+  {
+    page: 'recordings',
+    label: 'Ghi âm của tôi',
+    actions: [
+      { action: 'view', label: 'Xem' },
+      { action: 'create', label: 'Tạo' },
+      { action: 'edit', label: 'Sửa' },
+      { action: 'delete', label: 'Xóa' },
+    ],
+  },
+  {
+    page: 'voice_review',
+    label: 'Duyệt giọng',
+    actions: [{ action: 'view', label: 'Xem' }],
+  },
 ]
 
 export function hasPermission(

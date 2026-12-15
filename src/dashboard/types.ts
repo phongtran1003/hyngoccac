@@ -2,7 +2,7 @@ export type MemberRole = 'admin' | 'qtv' | 'member'
 export type MemberStatus = 'active' | 'inactive'
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 export type ProjectStatus = 'completed' | 'in-progress' | 'overdue'
-export type PermissionPage = 'dashboard' | 'projects' | 'members' | 'settings' | 'vote_statistics' | 'tiktok_releases'
+export type PermissionPage = 'dashboard' | 'projects' | 'members' | 'settings' | 'vote_statistics' | 'tiktok_releases' | 'recordings' | 'voice_review'
 export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'deactivate' | 'assign_role'
 
 export interface RolePermission {
@@ -170,4 +170,83 @@ export interface MemberInput {
   role: MemberRole
   status: MemberStatus
   avatarUrl?: string | null
+}
+
+export type RecordingStatus = 'assigned' | 'recording' | 'pending_review' | 'rejected' | 'approved'
+export type VoiceSubmissionStatus = 'pending_review' | 'approved' | 'rejected'
+
+export interface VoiceSubmission {
+  id: string
+  version: number
+  audioUrl: string | null
+  note: string | null
+  status: VoiceSubmissionStatus
+  submittedAt: string
+  reviewedBy: string | null
+  reviewedAt: string | null
+  rejectionReason: string | null
+}
+
+export interface RecordingAssignment {
+  id: string
+  taskId: string
+  pjId: string | null
+  songName: string
+  coverUrl: string | null
+  description: string | null
+  referenceLink: string | null
+  beatLink: string | null
+  deadline: string | null
+  roleInSong: string
+  recordingSection: string | null
+  instruction: string | null
+  status: RecordingStatus
+  assignedAt: string
+  updatedAt: string
+  submissions: VoiceSubmission[]
+}
+
+export interface VoiceReviewSubmission {
+  id: string
+  assignmentId: string
+  version: number
+  audioUrl: string | null
+  note: string | null
+  status: VoiceSubmissionStatus
+  submittedAt: string
+  reviewedBy: string | null
+  reviewedAt: string | null
+  artistId: string
+  artistName: string
+  songName: string
+  coverUrl: string | null
+  roleInSong: string
+  recordingSection: string | null
+  deadline: string | null
+  rejectionReason: string | null
+}
+
+export interface RecordingTaskAssignment {
+  id: string
+  artistId: string
+  artistName: string
+  roleInSong: string
+  recordingSection: string | null
+  instruction: string | null
+  status: RecordingStatus
+}
+
+export interface RecordingTask {
+  id: string
+  pjId: string | null
+  songName: string
+  coverUrl: string | null
+  description: string | null
+  referenceLink: string | null
+  beatLink: string | null
+  deadline: string | null
+  cancelledAt: string | null
+  createdAt: string
+  updatedAt: string
+  assignments: RecordingTaskAssignment[]
 }

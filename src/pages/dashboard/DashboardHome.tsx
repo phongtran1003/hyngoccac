@@ -141,7 +141,7 @@ function DashboardHome() {
         <div className="card-heading">
           <div>
             <h2>Hoạt động gần đây</h2>
-            <p>Những hoạt động mới nhất của các thành viên trong nhà</p>
+            <p>Những hoạt động mới nhất của các thành viên trong 7 ngày qua</p>
           </div>
           <span className="activity-count">5 hoạt động mới nhất</span>
         </div>

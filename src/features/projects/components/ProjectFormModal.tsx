@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { format, addDays, parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import type { Artist, MusicProject } from '../../../dashboard/types'
 import { projectSchema, type ProjectFormValues } from '../schemas/project.schema'
 import Modal from '../../../components/shared/Modal'
@@ -64,8 +64,6 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
     () => (selectedVoteSong?.artists ?? []).map((artist) => ({ ...artist, status: 'active' as const })),
     [selectedVoteSong],
   )
-  const progress = useWatch({ control, name: 'progress' })
-  const completed = useWatch({ control, name: 'completed' })
 
   useEffect(() => {
     reset(
@@ -188,38 +186,10 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
             {errors.deadline && <small className="field-error">{errors.deadline.message}</small>}
           </label>
         </div>
-        <div className="form-field">
-          <div className="range-label">
-            <span>Tiến độ hoàn thành</span>
-            <strong>{completed ? 100 : progress}%</strong>
-          </div>
-          <input
-            className="progress-range"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={completed ? 100 : progress}
-            disabled={completed}
-            onChange={(event) => setValue('progress', Number(event.target.value), { shouldValidate: true })}
-            aria-label="Tiến độ hoàn thành"
-          />
-          <span className="field-hint">Kéo thanh trượt để cập nhật tiến độ mới nhất.</span>
+        <div className="prototype-note">
+          Tiến độ PJ tự động tính theo số thành viên đã được duyệt ghi âm.
+          {project ? ` Hiện tại: ${project.progress}%.` : ' PJ mới bắt đầu ở 0%.'}
         </div>
-        <label className="switch-row">
-          <input
-            type="checkbox"
-            checked={completed}
-            onChange={(event) => {
-              const isCompleted = event.target.checked
-              setValue('completed', isCompleted, { shouldValidate: true })
-              if (isCompleted) setValue('progress', 100, { shouldValidate: true })
-              else if (progress === 100) setValue('progress', 0, { shouldValidate: true })
-            }}
-          />
-          <span className="switch-track" aria-hidden="true" />
-          <span><strong>Đánh dấu hoàn thành</strong><small>Bài hát đã hoàn thành luôn hiển thị 100% và được đưa vào Phát hành TikTok.</small></span>
-        </label>
         <div className="modal-actions">
           <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>Hủy</button>
           <button type="submit" className="button button-primary" disabled={busy}>

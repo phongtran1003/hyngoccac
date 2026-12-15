@@ -24,6 +24,8 @@ const AccountApprovalsPage = lazy(() => import('./features/accounts/pages/Accoun
 const StorageUsagePage = lazy(() => import('./features/storage-usage/pages/StorageUsagePage'))
 const VoteStatisticsPage = lazy(() => import('./features/vote-statistics/pages/VoteStatisticsPage'))
 const TikTokReleasesPage = lazy(() => import('./features/tiktok-releases/pages/TikTokReleasesPage'))
+const MyRecordingsPage = lazy(() => import('./features/recordings/pages/MyRecordingsPage'))
+const VoiceReviewPage = lazy(() => import('./features/recordings/pages/VoiceReviewPage'))
 
 function PageLoading() {
   return <div className="page-loading"><span className="spinner" />Đang tải trang…</div>
@@ -88,6 +90,8 @@ function AppRoutes() {
             <Route path="storage" element={<RequireRoleAdmin><Suspense fallback={<PageLoading />}><StorageUsagePage /></Suspense></RequireRoleAdmin>} />
             <Route path="approvals" element={<RequireApprovalManager><Suspense fallback={<PageLoading />}><AccountApprovalsPage /></Suspense></RequireApprovalManager>} />
             <Route path="tiktok-releases" element={<RequirePagePermission page="tiktok_releases"><Suspense fallback={<PageLoading />}><TikTokReleasesPage /></Suspense></RequirePagePermission>} />
+            <Route path="recordings" element={<RequirePagePermission page="recordings"><Suspense fallback={<PageLoading />}><MyRecordingsPage /></Suspense></RequirePagePermission>} />
+            <Route path="recordings/requests" element={<RequirePagePermission page="voice_review"><Suspense fallback={<PageLoading />}><VoiceReviewPage /></Suspense></RequirePagePermission>} />
           </Route>
         </Route>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />

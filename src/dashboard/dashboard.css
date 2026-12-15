@@ -784,6 +784,22 @@
   cursor: pointer;
 }
 
+.pending-only-filter {
+  width: auto;
+  min-width: 145px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.pending-only-filter input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
 .filter-date {
   min-width: 142px;
 }
@@ -3905,4 +3921,488 @@ select.field-control {
     max-width: 100%;
   }
 
+}
+
+.recording-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.recording-stat-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+
+.recording-stat-grid .stat-card {
+  min-height: 95px;
+}
+
+.recording-stat-grid .stat-label {
+  position: static;
+  display: block;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.recording-stat-grid .stat-card > strong {
+  margin-top: 10px;
+  font-size: 22px;
+}
+
+.recording-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.recording-filters button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.recording-filters button.is-active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.recording-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recording-card,
+.voice-review-card,
+.recording-task-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.recording-card {
+  min-height: 155px;
+}
+
+.recording-card.is-skeleton {
+  background: linear-gradient(90deg, var(--surface-soft), var(--surface), var(--surface-soft));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+
+.recording-card-main {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recording-cover {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.recording-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.recording-card-copy {
+  min-width: 0;
+}
+
+.recording-card-copy h3,
+.voice-review-heading h3,
+.recording-task-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.recording-card-copy p,
+.voice-review-heading p,
+.recording-task-heading p {
+  margin: 5px 0 8px;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.recording-card-meta {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+.recording-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-assigned {
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+}
+
+.status-recording {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.status-pending_review {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+
+.status-rejected {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.status-approved {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.empty-state {
+  display: grid;
+  min-height: 230px;
+  place-items: center;
+  align-content: center;
+  gap: 7px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty-state h3 {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 10px;
+}
+
+.recording-detail,
+.recording-submit-form,
+.submission-history {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recording-detail dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.recording-detail dl div {
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.recording-detail dt {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.recording-detail dd {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.recording-note,
+.artist-note,
+.rejection-feedback,
+.self-review-note {
+  padding: 10px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.rejection-feedback {
+  border: 1px solid var(--red-soft);
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 10px;
+  color: var(--primary);
+  font-size: 10px;
+  text-decoration: none;
+}
+
+.recording-submit-form label,
+.recording-reject-form label,
+.recording-task-form label,
+.assignment-editor-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.recording-submit-form input,
+.recording-submit-form textarea,
+.recording-reject-form textarea,
+.recording-task-form input,
+.recording-task-form textarea,
+.recording-task-form select,
+.assignment-editor-row input,
+.assignment-editor-row select {
+  width: 100%;
+  min-height: 39px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  outline: 0;
+  color: var(--text);
+  background: var(--surface);
+  font-size: 11px;
+}
+
+.recording-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.submission-history h3 {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.submission-row {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.submission-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+
+.submission-row small,
+.muted {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.submission-row audio,
+.voice-review-card audio {
+  width: 100%;
+  height: 38px;
+}
+
+.submission-row .rejection-feedback {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.voice-review-list,
+.recording-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voice-review-card {
+  padding: 14px;
+}
+
+.voice-review-heading,
+.recording-task-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.voice-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.voice-review-card audio {
+  margin: 8px 0;
+}
+
+.self-review-note {
+  color: var(--muted);
+}
+
+.recording-reject-form {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12px;
+}
+
+.recording-task-card {
+  padding: 14px;
+}
+
+.recording-task-assignments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.recording-task-assignment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.recording-task-assignment > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+
+.recording-task-assignment span {
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+.recording-task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.assignment-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assignment-editor-heading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.assignment-editor-heading h3 {
+  margin: 0;
+  font-size: 12px;
+}
+
+.assignment-editor-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) minmax(100px, .8fr) 30px;
+  align-items: center;
+  gap: 7px;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (max-width: 980px) {
+  .recording-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recording-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .recording-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .recording-grid,
+  .recording-task-assignments,
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .recording-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recording-detail dl,
+  .submission-row,
+  .assignment-editor-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submission-row .rejection-feedback {
+    grid-column: auto;
+  }
 }

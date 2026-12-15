@@ -48,10 +48,12 @@ export async function listRecentActivities(limit: number, offset: number): Promi
   if (!Number.isInteger(offset) || offset < 0) throw new RangeError('Vị trí bắt đầu của hoạt động phải là số nguyên không âm.')
 
   const supabase = await getAuthenticatedSupabaseClient()
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
   const { data, error } = await supabase
     .from('activity_logs')
     .select('id, actor_id, actor_name_snapshot, actor_avatar_url_snapshot, action, entity_type, entity_id, description, metadata, created_at')
     .neq('entity_type', 'vote')
+    .gte('created_at', sevenDaysAgo)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .range(offset, offset + limit - 1)

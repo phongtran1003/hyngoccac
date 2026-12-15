@@ -14,6 +14,7 @@ import {
   Download,
   UserCheck,
   Video,
+  ClipboardCheck,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
@@ -34,10 +35,12 @@ const navigation: {
   approvalManagerOnly?: boolean
 }[] = [
   { label: 'Tổng quan', to: '/dashboard', Icon: LayoutDashboard, end: true, page: 'dashboard' },
+  { label: 'Ghi âm của tôi', to: '/dashboard/recordings', Icon: Mic2, end: true, page: 'recordings' },
   { label: 'Quản lý PJ', to: '/dashboard/projects', Icon: Music2, end: false, page: 'projects' },
   { label: 'Thống kê Vote', to: '/dashboard/vote-statistics', Icon: BarChart3, end: false, page: 'vote_statistics' },
   { label: 'Thành viên', to: '/dashboard/members', Icon: Users, end: false, page: 'members' },
   { label: 'Nghệ sĩ', to: '/dashboard/artists', Icon: Mic2, end: false, page: 'members' },
+  { label: 'Yêu cầu ghi âm', to: '/dashboard/recordings/requests', Icon: ClipboardCheck, end: false, page: 'voice_review' },
   { label: 'Duyệt tài khoản', to: '/dashboard/approvals', Icon: UserCheck, end: false, approvalManagerOnly: true },
   { label: 'Cài đặt', to: '/dashboard/settings', Icon: Settings, end: false, page: 'settings' },
   { label: 'Phát hành TikTok', to: '/dashboard/tiktok-releases', Icon: Video, end: false, page: 'tiktok_releases' },
