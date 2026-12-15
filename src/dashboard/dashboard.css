@@ -4093,6 +4093,11 @@ select.field-control {
   background: var(--green-soft);
 }
 
+.status-cancelled {
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+}
+
 .empty-state {
   display: grid;
   min-height: 230px;

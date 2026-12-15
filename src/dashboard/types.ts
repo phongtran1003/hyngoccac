@@ -173,7 +173,7 @@ export interface MemberInput {
 }
 
 export type RecordingStatus = 'assigned' | 'recording' | 'pending_review' | 'rejected' | 'approved'
-export type VoiceSubmissionStatus = 'pending_review' | 'approved' | 'rejected'
+export type VoiceSubmissionStatus = 'pending_review' | 'approved' | 'rejected' | 'cancelled'
 
 export interface VoiceSubmission {
   id: string

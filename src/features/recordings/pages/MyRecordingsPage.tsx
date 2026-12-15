@@ -4,10 +4,11 @@ import { vi } from 'date-fns/locale'
 import { CalendarDays, Clock3, ExternalLink, Mic2, Music2, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import ConfirmDialog from '../../../components/shared/ConfirmDialog'
 import Modal from '../../../components/shared/Modal'
 import PageHeader from '../../../components/shared/PageHeader'
 import type { RecordingAssignment, RecordingStatus } from '../../../dashboard/types'
-import { getRecordingStatistics, listMyRecordings, submitRecording } from '../services/recording.service'
+import { cancelRecordingRequest, getRecordingStatistics, listMyRecordings, submitRecording } from '../services/recording.service'
 
 const filters: { value: 'all' | RecordingStatus; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
@@ -31,6 +32,7 @@ function MyRecordingsPage() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all')
   const [selected, setSelected] = useState<RecordingAssignment | null>(null)
+  const [canceling, setCanceling] = useState<RecordingAssignment | null>(null)
 
   const visible = useMemo(() => recordings.filter((item) =>
     item.songName.toLowerCase().includes(search.toLowerCase())
@@ -47,6 +49,21 @@ function MyRecordingsPage() {
     mutationFn: ({ id, note }: { id: string; note: string }) => submitRecording(id, null, note),
     onSuccess: invalidate,
   })
+  const cancelMutation = useMutation({
+    mutationFn: cancelRecordingRequest,
+    onSuccess: invalidate,
+  })
+
+  const handleCancelRequest = async () => {
+    if (!canceling) return
+    try {
+      await cancelMutation.mutateAsync(canceling.id)
+      toast.success('Đã hủy yêu cầu duyệt. Bạn có thể gửi lại khi sẵn sàng.')
+      setCanceling(null)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không thể hủy yêu cầu duyệt.')
+    }
+  }
 
   return (
     <div className="dashboard-page">
@@ -120,6 +137,10 @@ function MyRecordingsPage() {
           recording={selected}
           busy={submitMutation.isPending}
           onClose={() => setSelected(null)}
+          onCancelRequest={() => {
+            setCanceling(selected)
+            setSelected(null)
+          }}
           onSubmit={async (note) => {
             try {
               await submitMutation.mutateAsync({ id: selected.id, note })
@@ -131,6 +152,16 @@ function MyRecordingsPage() {
           }}
         />
       )}
+      {canceling && (
+        <ConfirmDialog
+          title="Hủy yêu cầu duyệt?"
+          message={`Yêu cầu duyệt “${canceling.songName}” sẽ được hủy. Bạn có thể gửi lại sau; lịch sử sẽ được giữ với trạng thái Đã hủy.`}
+          confirmLabel="Hủy yêu cầu"
+          onCancel={() => setCanceling(null)}
+          onConfirm={() => void handleCancelRequest()}
+          busy={cancelMutation.isPending}
+        />
+      )}
     </div>
   )
 }
@@ -139,11 +170,13 @@ function RecordingDetailsModal({
   recording,
   busy,
   onClose,
+  onCancelRequest,
   onSubmit,
 }: {
   recording: RecordingAssignment
   busy: boolean
   onClose: () => void
+  onCancelRequest: () => void
   onSubmit: (note: string) => void
 }) {
   const [note, setNote] = useState('')
@@ -174,13 +207,21 @@ function RecordingDetailsModal({
             </button>
           </div>
         )}
+        {recording.status === 'pending_review' && (
+          <div className="recording-submit-form">
+            <p>Đã gửi yêu cầu duyệt. Nếu gửi nhầm, bạn có thể hủy khi yêu cầu chưa được xét duyệt.</p>
+            <button type="button" className="button button-outline" onClick={onCancelRequest}>
+              Hủy yêu cầu duyệt
+            </button>
+          </div>
+        )}
 
         <div className="submission-history">
           <h3>Lịch sử yêu cầu duyệt</h3>
           {!recording.submissions.length ? <p className="muted">Chưa có yêu cầu nào.</p> : recording.submissions.map((submission) => (
             <div className="submission-row" key={submission.id}>
               <div><strong>Phiên bản {submission.version}</strong><small>{format(parseISO(submission.submittedAt), 'd MMM yyyy HH:mm', { locale: vi })}</small></div>
-              <span className={`status-badge status-${submission.status}`}>{submission.status === 'approved' ? 'Đã duyệt' : submission.status === 'rejected' ? 'Bị từ chối' : 'Chờ duyệt'}</span>
+              <span className={`status-badge status-${submission.status}`}>{submission.status === 'approved' ? 'Đã duyệt' : submission.status === 'rejected' ? 'Bị từ chối' : submission.status === 'cancelled' ? 'Đã hủy' : 'Chờ duyệt'}</span>
               {submission.rejectionReason && <p className="rejection-feedback"><strong>Lý do:</strong> {submission.rejectionReason}</p>}
             </div>
           ))}

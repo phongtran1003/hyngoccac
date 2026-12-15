@@ -101,6 +101,14 @@ export async function submitRecording(assignmentId: string, audioUrl: string | n
   return data
 }
 
+export async function cancelRecordingRequest(assignmentId: string): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('cancel_recording_request', {
+    p_assignment_id: assignmentId,
+  })
+  if (error) throw error
+}
+
 export async function approveRecording(submissionId: string): Promise<void> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { error } = await supabase.rpc('approve_recording', { p_submission_id: submissionId })
@@ -236,6 +244,6 @@ function requireRecordingStatus(value: unknown): RecordingStatus {
 }
 
 function requireVoiceStatus(value: unknown): VoiceSubmissionStatus {
-  if (value === 'pending_review' || value === 'approved' || value === 'rejected') return value
+  if (value === 'pending_review' || value === 'approved' || value === 'rejected' || value === 'cancelled') return value
   throw new Error('A voice submission returned an unsupported status.')
 }

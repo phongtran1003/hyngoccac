@@ -83,7 +83,7 @@ function VoiceReviewPage() {
                   <h3>{submission.songName}</h3>
                   <p>{submission.artistName} · {submission.roleInSong}{submission.recordingSection ? ` · ${submission.recordingSection}` : ''}</p>
                 </div>
-                <span className={`status-badge status-${submission.status}`}>{submission.status === 'pending_review' ? 'Chờ duyệt' : submission.status === 'approved' ? 'Đã duyệt' : 'Bị từ chối'}</span>
+                <span className={`status-badge status-${submission.status}`}>{submission.status === 'pending_review' ? 'Chờ duyệt' : submission.status === 'approved' ? 'Đã duyệt' : submission.status === 'cancelled' ? 'Đã hủy' : 'Bị từ chối'}</span>
               </div>
               <div className="voice-review-meta">
                 <span>Nộp: {format(parseISO(submission.submittedAt), 'd MMM yyyy HH:mm', { locale: vi })}</span>
