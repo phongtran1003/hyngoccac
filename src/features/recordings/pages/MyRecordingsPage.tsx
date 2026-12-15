@@ -40,6 +40,7 @@ function MyRecordingsPage() {
   const invalidate = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: ['recordings', 'my'] }),
     queryClient.invalidateQueries({ queryKey: ['recordings', 'voice-review'] }),
+    queryClient.invalidateQueries({ queryKey: ['recordings', 'statistics'] }),
   ])
 
   const submitMutation = useMutation({
@@ -54,7 +55,7 @@ function MyRecordingsPage() {
       <div className="stat-grid recording-stat-grid">
         {[
           ['Tổng giao', statistics.total_assignments],
-          ['Đang thu', statistics.recording],
+          ['Cần thu', statistics.recording],
           ['Chờ duyệt', statistics.pending_review],
           ['Cần thu lại', statistics.rejected],
           ['Đã duyệt', statistics.approved],

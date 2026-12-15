@@ -34,7 +34,9 @@ begin
   update public.projects
   set progress = v_progress,
       completed = v_progress >= 100
-  where id = p_project_id;
+  where id = p_project_id
+    and (progress is distinct from v_progress
+      or completed is distinct from (v_progress >= 100));
 end;
 $$;
 

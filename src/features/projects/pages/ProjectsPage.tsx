@@ -46,6 +46,7 @@ function ProjectsPage() {
     mutationFn: createProject,
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      queryClient.invalidateQueries({ queryKey: ['recordings'] }),
       queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] }),
       queryClient.invalidateQueries({ queryKey: ['tiktok_releases'] }),
     ]),
@@ -54,6 +55,7 @@ function ProjectsPage() {
     mutationFn: ({ id, values }: { id: string; values: ProjectFormValues }) => updateProject(id, values),
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      queryClient.invalidateQueries({ queryKey: ['recordings'] }),
       queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] }),
       queryClient.invalidateQueries({ queryKey: ['tiktok_releases'] }),
     ]),
@@ -62,6 +64,7 @@ function ProjectsPage() {
     mutationFn: deleteProject,
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      queryClient.invalidateQueries({ queryKey: ['recordings'] }),
       queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] }),
     ]),
   })
