@@ -63,6 +63,36 @@ export async function deactivateMember(id: string): Promise<void> {
   if (error) throw error
 }
 
+export async function hardDeleteMember(id: string): Promise<string[]> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { data, error } = await supabase.functions.invoke<{
+    ok: boolean
+    cleanupWarnings: string[]
+    error?: string
+  }>('hard-delete-member', {
+    body: { member_id: id },
+  })
+
+  if (error) {
+    if ('context' in error && error.context instanceof Response) {
+      let body: unknown
+      try {
+        body = await error.context.clone().json()
+      } catch {
+        throw error
+      }
+      if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
+        throw new Error(body.error)
+      }
+    }
+    throw error
+  }
+  if (!data || data.ok !== true || !Array.isArray(data.cleanupWarnings)) {
+    throw new Error('The member deletion service returned an invalid response.')
+  }
+  return data.cleanupWarnings
+}
+
 function mapMember(row: unknown): Member {
   if (!row || typeof row !== 'object') throw new Error('The member directory returned an invalid record.')
   const value = row as Record<string, unknown>

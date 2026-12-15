@@ -1,19 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { rpcMock, storageFromMock, createSignedUrlsMock } = vi.hoisted(() => ({
+const { rpcMock, storageFromMock, createSignedUrlsMock, functionsInvokeMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   storageFromMock: vi.fn(),
   createSignedUrlsMock: vi.fn(),
+  functionsInvokeMock: vi.fn(),
 }))
 
 vi.mock('../../../services/auth.service', () => ({
   getAuthenticatedSupabaseClient: vi.fn(async () => ({
     rpc: rpcMock,
     storage: { from: storageFromMock },
+    functions: { invoke: functionsInvokeMock },
   })),
 }))
 
-import { createMember, deactivateMember, listMembers, updateMember } from './member.service'
+import { createMember, deactivateMember, hardDeleteMember, listMembers, updateMember } from './member.service'
 
 const directoryRow = {
   id: 'member-1',
@@ -33,6 +35,7 @@ describe('Supabase member service', () => {
     vi.clearAllMocks()
     storageFromMock.mockReturnValue({ createSignedUrls: createSignedUrlsMock })
     createSignedUrlsMock.mockResolvedValue({ data: [], error: null })
+    functionsInvokeMock.mockReset()
   })
 
   it('maps the secure directory response to the existing Member type', async () => {
@@ -121,6 +124,18 @@ describe('Supabase member service', () => {
     expect(rpcMock).toHaveBeenCalledWith('set_member_status', {
       p_member_id: 'member-1',
       p_status: 'inactive',
+    })
+  })
+
+  it('permanently deletes a member through the protected Edge Function', async () => {
+    functionsInvokeMock.mockResolvedValue({
+      data: { ok: true, cleanupWarnings: [] },
+      error: null,
+    })
+
+    await expect(hardDeleteMember('member-1')).resolves.toEqual([])
+    expect(functionsInvokeMock).toHaveBeenCalledWith('hard-delete-member', {
+      body: { member_id: 'member-1' },
     })
   })
 

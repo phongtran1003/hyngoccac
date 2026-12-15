@@ -9,7 +9,11 @@ export const registerSchema = z
       .trim()
       .min(1, 'Username is required.')
       .regex(/^[a-zA-Z0-9._-]+$/, 'Use letters, numbers, dots, underscores, or hyphens.'),
-    email: z.string().trim().min(1, 'Email address is required.').email('Enter a valid email address.'),
+    email: z
+      .string()
+      .trim()
+      .min(1, 'Vui lòng nhập địa chỉ email.')
+      .email('Email không đúng định dạng.'),
     stageName: z.string().trim().min(1, 'Stage name is required.'),
     password: passwordSchema,
     confirmPassword: z.string().min(1, 'Please confirm your password.'),

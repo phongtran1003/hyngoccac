@@ -1,7 +1,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
-import { Eye, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { Eye, Pencil, Plus, Search, Trash2, UserRoundX, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -14,7 +14,7 @@ import { hasPermission } from '../../../dashboard/permissions'
 import { useAuth } from '../../../dashboard/useAuth'
 import MemberFormModal from '../components/MemberFormModal'
 import type { MemberFormValues } from '../schemas/member.schema'
-import { deactivateMember, listMembers, updateMember } from '../services/member.service'
+import { deactivateMember, hardDeleteMember, listMembers, updateMember } from '../services/member.service'
 import { listAssignableRoles } from '../../roles/services/role.service'
 import { listArtists } from '../../artists/services/artist.service'
 
@@ -24,6 +24,7 @@ function MembersPage() {
   const canEditMembers = hasPermission(user, 'members', 'edit')
   const canChangeStatus = hasPermission(user, 'members', 'deactivate')
   const canAssignRole = hasPermission(user, 'members', 'assign_role')
+  const canHardDeleteMembers = user?.isAdmin === true
   const { data: members = [], isLoading, isError, error } = useQuery({ queryKey: ['members'], queryFn: listMembers })
   const { data: artists = [] } = useQuery({ queryKey: ['artists'], queryFn: listArtists })
   const { data: assignableRoles = [] } = useQuery({
@@ -38,6 +39,8 @@ function MembersPage() {
   const [editing, setEditing] = useState<Member | null>(null)
   const [viewing, setViewing] = useState<Member | null>(null)
   const [removing, setRemoving] = useState<Member | null>(null)
+  const [hardRemoving, setHardRemoving] = useState<Member | null>(null)
+  const [hardDeleteEmail, setHardDeleteEmail] = useState('')
 
   const updateMutation = useMutation({
     mutationFn: ({ id, values, originalAvatarUrl }: { id: string; values: MemberFormValues; originalAvatarUrl: string | null }) =>
@@ -54,6 +57,10 @@ function MembersPage() {
       queryClient.invalidateQueries({ queryKey: ['members'] }),
       queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] }),
     ]),
+  })
+  const hardDeleteMutation = useMutation({
+    mutationFn: hardDeleteMember,
+    onSuccess: () => queryClient.invalidateQueries(),
   })
 
   const visibleMembers = useMemo(
@@ -101,6 +108,19 @@ function MembersPage() {
     }
   }
 
+  const removeMemberPermanently = async () => {
+    if (!hardRemoving || hardDeleteEmail.trim().toLowerCase() !== hardRemoving.email.toLowerCase()) return
+    try {
+      const cleanupWarnings = await hardDeleteMutation.mutateAsync(hardRemoving.id)
+      toast.success(`Đã xóa vĩnh viễn tài khoản và dữ liệu liên quan của ${hardRemoving.stageName}.`)
+      for (const warning of cleanupWarnings) toast.error(warning)
+      setHardRemoving(null)
+      setHardDeleteEmail('')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không thể xóa vĩnh viễn thành viên này.')
+    }
+  }
+
   return (
     <div className="dashboard-page">
       <PageHeader
@@ -143,6 +163,7 @@ function MembersPage() {
                         <button className="icon-button" aria-label={`Xem thông tin ${member.stageName}`} onClick={() => setViewing(member)}><Eye size={16} /></button>
                         {(canEditMembers || canAssignRole || canChangeStatus || member.id === user?.id) && <button className="icon-button" aria-label={`Chỉnh sửa ${member.stageName}`} onClick={() => { setEditing(member); setFormOpen(true) }}><Pencil size={15} /></button>}
                         {canChangeStatus && member.id !== user?.id && member.status === 'active' && <button className="icon-button action-delete" aria-label={`Vô hiệu hóa ${member.stageName}`} onClick={() => setRemoving(member)}><Trash2 size={15} /></button>}
+                        {canHardDeleteMembers && member.id !== user?.id && <button className="icon-button action-delete" aria-label={`Xóa vĩnh viễn ${member.stageName}`} title="Xóa vĩnh viễn" onClick={() => { setHardRemoving(member); setHardDeleteEmail('') }}><UserRoundX size={15} /></button>}
                       </div>
                     </td>
                   </tr>
@@ -157,6 +178,60 @@ function MembersPage() {
       {formOpen && editing && <MemberFormModal member={editing} artists={artists} canEditDetails={canEditMembers || editing.id === user?.id} canMapArtist={canEditMembers} canAssignRole={canAssignRole && editing.id !== user?.id} canChangeStatus={canChangeStatus && editing.id !== user?.id} roles={assignableRoles} busy={updateMutation.isPending} onClose={() => { setFormOpen(false); setEditing(null) }} onSave={saveMember} />}
       {viewing && <MemberDetail member={viewing} mappedArtist={artists.find((artist) => artist.id === viewing.artistId)?.stageName ?? 'Chưa liên kết'} canEdit={canEditMembers || canAssignRole || canChangeStatus || viewing.id === user?.id} onClose={() => setViewing(null)} onEdit={() => { setEditing(viewing); setViewing(null); setFormOpen(true) }} />}
       {removing && <ConfirmDialog title="Vô hiệu hóa thành viên này?" message={`${removing.stageName} sẽ được chuyển sang trạng thái không hoạt động. Tài khoản xác thực và dữ liệu lịch sử của thành viên sẽ không bị xóa.`} onCancel={() => setRemoving(null)} onConfirm={() => void removeMember()} busy={deactivateMutation.isPending} />}
+      {hardRemoving && (
+        <Modal
+          title="Xóa vĩnh viễn thành viên?"
+          onClose={() => {
+            if (hardDeleteMutation.isPending) return
+            setHardRemoving(null)
+            setHardDeleteEmail('')
+          }}
+        >
+          <div className="confirm-content">
+            <span className="confirm-icon"><Trash2 size={20} /></span>
+            <p>
+              Tài khoản đăng nhập, hồ sơ nghệ sĩ liên kết, lượt tham gia PJ, dữ liệu ghi âm,
+              bình chọn và lịch sử cá nhân sẽ bị xóa vĩnh viễn. PJ và bài hát chung vẫn được giữ,
+              nhưng thành viên sẽ bị gỡ khỏi các mục liên quan. Thao tác này không thể hoàn tác.
+            </p>
+          </div>
+          <label className="form-field">
+            <span>Nhập email <strong>{hardRemoving.email}</strong> để xác nhận</span>
+            <input
+              className="field-control"
+              type="email"
+              autoComplete="off"
+              value={hardDeleteEmail}
+              onChange={(event) => setHardDeleteEmail(event.target.value)}
+              disabled={hardDeleteMutation.isPending}
+            />
+          </label>
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => {
+                setHardRemoving(null)
+                setHardDeleteEmail('')
+              }}
+              disabled={hardDeleteMutation.isPending}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="button button-danger"
+              onClick={() => void removeMemberPermanently()}
+              disabled={
+                hardDeleteMutation.isPending ||
+                hardDeleteEmail.trim().toLowerCase() !== hardRemoving.email.toLowerCase()
+              }
+            >
+              {hardDeleteMutation.isPending ? 'Đang xóa…' : 'Xóa vĩnh viễn'}
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

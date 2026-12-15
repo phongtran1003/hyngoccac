@@ -24,6 +24,7 @@ function MemberPicker({ members, noun = 'member', value, onChange, error }: Memb
 
   const toggleMember = (memberId: string) => {
     onChange(value.includes(memberId) ? value.filter((id) => id !== memberId) : [...value, memberId])
+    setSearch('')
     setOpen(false)
   }
 

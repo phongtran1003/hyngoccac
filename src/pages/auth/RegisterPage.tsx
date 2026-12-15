@@ -26,6 +26,7 @@ function RegisterPage() {
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -45,6 +46,12 @@ function RegisterPage() {
     setSuccessMessage('')
     try {
       const result = await registerAccount(values)
+      if (result.kind === 'email-already-registered') {
+        const message = 'Email này đã có tài khoản.'
+        setError('email', { type: 'manual', message })
+        toast.error(message)
+        return
+      }
       await queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] })
       if (result.kind === 'signed-in') {
         const currentUser = await refreshUser() ?? result.user

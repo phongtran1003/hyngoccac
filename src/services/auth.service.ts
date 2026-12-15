@@ -18,6 +18,7 @@ export type AuthResult =
       accessState: 'email_unverified' | 'pending' | 'rejected' | 'inactive'
       message: string
     }
+  | { kind: 'email-already-registered' }
   | { kind: 'verification-required' }
   | { kind: 'mock-account-created' }
 
@@ -89,7 +90,7 @@ export async function registerAccount(values: RegisterValues): Promise<AuthResul
 
   const supabase = await getSupabaseClient()
   const { data, error } = await supabase.auth.signUp({
-    email: values.email,
+    email: values.email.trim().toLowerCase(),
     password: values.password,
     options: {
       data: {
@@ -100,11 +101,28 @@ export async function registerAccount(values: RegisterValues): Promise<AuthResul
     },
   })
 
-  if (error) throw error
+  if (error) {
+    if (isEmailAlreadyRegisteredError(error.message)) {
+      return { kind: 'email-already-registered' }
+    }
+    throw error
+  }
+  if (data.user?.identities?.length === 0) {
+    return { kind: 'email-already-registered' }
+  }
   if (data.session) {
     return { kind: 'signed-in', session: data.session, user: await loadAppUser(supabase, data.session.user) }
   }
   return { kind: 'verification-required' }
+}
+
+function isEmailAlreadyRegisteredError(message: string): boolean {
+  const normalizedMessage = message.toLowerCase()
+  return (
+    normalizedMessage.includes('already registered') ||
+    normalizedMessage.includes('email already exists') ||
+    normalizedMessage.includes('email address already exists')
+  )
 }
 
 export async function signIn(values: LoginValues, rememberMe: boolean): Promise<AuthResult> {

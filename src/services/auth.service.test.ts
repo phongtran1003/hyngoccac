@@ -1,25 +1,34 @@
 // Runtime validation coverage for Supabase session restoration.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   getSessionMock,
+  getUserMock,
   appProfileMock,
   storageFromMock,
   createSignedUrlsMock,
   functionsInvokeMock,
   setSessionMock,
+  signUpMock,
 } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
+  getUserMock: vi.fn(),
   appProfileMock: vi.fn(),
   storageFromMock: vi.fn(),
   createSignedUrlsMock: vi.fn(),
   functionsInvokeMock: vi.fn(),
   setSessionMock: vi.fn(),
+  signUpMock: vi.fn(),
 }))
 
 vi.mock('../lib/supabase/client', () => ({
   getSupabaseClient: vi.fn(() => Promise.resolve({
-    auth: { getSession: getSessionMock, setSession: setSessionMock },
+    auth: {
+      getSession: getSessionMock,
+      getUser: getUserMock,
+      setSession: setSessionMock,
+      signUp: signUpMock,
+    },
     rpc: appProfileMock,
     storage: { from: storageFromMock },
     functions: { invoke: functionsInvokeMock },
@@ -27,7 +36,12 @@ vi.mock('../lib/supabase/client', () => ({
   isSupabaseConfigured: () => true,
 }))
 
-import { getCurrentUser, signIn } from './auth.service'
+import { getCurrentUser, registerAccount, signIn } from './auth.service'
+import { registerSchema } from '../schemas/auth.schema'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>()
@@ -63,17 +77,21 @@ describe('Supabase session restoration', () => {
       configurable: true,
       value: new MemoryStorage(),
     })
+
     Object.defineProperty(globalThis, 'sessionStorage', {
       configurable: true,
       value: new MemoryStorage(),
     })
     getSessionMock.mockReset()
     getSessionMock.mockResolvedValue({ data: { session: null }, error: null })
+    getUserMock.mockReset()
+    getUserMock.mockResolvedValue({ data: { user: null }, error: null })
     appProfileMock.mockReset()
     storageFromMock.mockReturnValue({ createSignedUrls: createSignedUrlsMock })
     createSignedUrlsMock.mockReset()
     functionsInvokeMock.mockReset()
     setSessionMock.mockReset()
+    signUpMock.mockReset()
   })
 
   it('does not restore a local demo account when Supabase is configured', async () => {
@@ -200,6 +218,64 @@ describe('Supabase session restoration', () => {
       accountStatus: 'active',
       emailVerified: true,
       permissions: [],
+    })
+  })
+
+  describe('registration email validation', () => {
+    it('rejects malformed email addresses', () => {
+      const result = registerSchema.safeParse({
+        username: 'new-member',
+        email: 'not-an-email',
+        stageName: 'New Member',
+        password: 'valid-password',
+        confirmPassword: 'valid-password',
+      })
+
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues).toContainEqual(
+          expect.objectContaining({ path: ['email'], message: 'Email không đúng định dạng.' }),
+        )
+      }
+    })
+
+    it('reports an existing email when Supabase returns no identities', async () => {
+      vi.stubGlobal('window', { location: { origin: 'https://app.example.com' } })
+      signUpMock.mockResolvedValue({
+        data: { user: { identities: [] }, session: null },
+        error: null,
+      })
+
+      await expect(
+        registerAccount({
+          username: 'new-member',
+          email: 'Existing@Example.com',
+          stageName: 'New Member',
+          password: 'valid-password',
+          confirmPassword: 'valid-password',
+        }),
+      ).resolves.toEqual({ kind: 'email-already-registered' })
+      expect(signUpMock).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'existing@example.com' }),
+      )
+    })
+
+    it('reports an existing email when Supabase returns an already-registered error', async () => {
+      vi.stubGlobal('window', { location: { origin: 'https://app.example.com' } })
+      signUpMock.mockResolvedValue({
+        data: { user: null, session: null },
+        error: { message: 'User already registered' },
+      })
+
+      await expect(
+        registerAccount({
+          username: 'new-member',
+          email: 'existing@example.com',
+          stageName: 'New Member',
+          password: 'valid-password',
+          confirmPassword: 'valid-password',
+        }),
+      ).resolves.toEqual({ kind: 'email-already-registered' })
     })
   })
 
