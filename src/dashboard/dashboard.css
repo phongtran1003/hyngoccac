@@ -204,6 +204,7 @@
 
 .sidebar-brand {
   display: flex;
+  flex: 0 0 auto;
   min-height: 42px;
   align-items: center;
   gap: 11px;
@@ -238,6 +239,7 @@
 }
 
 .sidebar-caption {
+  flex: 0 0 auto;
   min-height: 35px;
   margin: 20px 11px 6px;
   color: var(--muted);
@@ -248,8 +250,12 @@
 
 .sidebar-nav {
   display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sidebar-link {
@@ -289,6 +295,7 @@
 
 .sidebar-bottom {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 7px;
   margin-top: auto;
