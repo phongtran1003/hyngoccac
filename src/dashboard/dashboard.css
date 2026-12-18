@@ -3378,6 +3378,11 @@ select.field-control {
   white-space: nowrap;
 }
 
+.vote-voted-artist-copy small {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
 .vote-voted-artist-row time {
   color: var(--text-secondary);
   font-size: 10px;
@@ -4802,6 +4807,13 @@ select.field-control {
   margin-top: 2px;
   color: var(--text-secondary);
   font-size: 10px;
+}
+
+.voting-poll-option-copy .voting-poll-artists {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .voting-poll-result {

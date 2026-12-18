@@ -886,6 +886,7 @@ function SongDetail({
                 />
                 <div className="vote-voted-artist-copy">
                   <strong>{voter.artistStageName}</strong>
+                  <small>{voter.voteSource === 'manager' ? 'Quản lý ghi nhận thay' : 'Tự bình chọn'}</small>
                 </div>
                 <time dateTime={voter.votedAt}>
                   {format(parseISO(voter.votedAt), 'dd/MM/yyyy HH:mm', { locale: vi })}
@@ -958,7 +959,7 @@ function MonthFormModal({
   const [monthNumber, setMonthNumber] = useState(month?.month ?? new Date().getMonth() + 1)
   const [year, setYear] = useState(month?.year ?? new Date().getFullYear())
   const [description, setDescription] = useState(month?.description ?? '')
-  const [status, setStatus] = useState<VoteMonthStatus>(month?.status ?? 'planning')
+  const [status, setStatus] = useState<VoteMonthStatus>(month?.status ?? 'open')
   const [startAt, setStartAt] = useState(month?.startAt ? formatDateTimeLocal(month.startAt) : '')
   const [endAt, setEndAt] = useState(month?.endAt ? formatDateTimeLocal(month.endAt) : '')
   const [showPublicResults, setShowPublicResults] = useState(month?.showPublicResults ?? true)
@@ -1117,7 +1118,7 @@ function SongFormModal({
       ? format(parseISO(song.voteDate), 'yyyy-MM-dd')
       : format(new Date(), 'yyyy-MM-dd'),
   )
-  const [status, setStatus] = useState<VoteSongStatus>(song?.status ?? 'planning')
+  const [status, setStatus] = useState<VoteSongStatus>(song?.status ?? 'voting')
   const [notes, setNotes] = useState(song?.notes ?? '')
   const [artistSearch, setArtistSearch] = useState('')
   const [artistIds, setArtistIds] = useState<string[]>([])
@@ -1241,6 +1242,9 @@ function SongFormModal({
               )}
             </div>
           )}
+          <small className="field-hint">
+            Nghệ sĩ được chọn sẽ hiển thị trên trang bình chọn và được quản lý ghi nhận một phiếu khi lưu bài.
+          </small>
         </div>
 
         <div className="form-grid-two">

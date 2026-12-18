@@ -159,7 +159,6 @@ function VotingPage() {
                     >
                       <span className="voting-month-year">{month.year}</span>
                       <strong>{String(month.month).padStart(2, '0')}</strong>
-                      <small>{monthNames[month.month - 1].replace('Tháng ', '')}</small>
                       <span className="voting-month-state">
                         {selectable ? 'ĐANG MỞ' : expired ? 'HẾT HẠN' : month.status === 'closed' ? 'ĐÃ ĐÓNG' : 'CHƯA MỞ'}
                       </span>
@@ -264,7 +263,18 @@ function MonthVoting({ month, canSubmitVote, highlightedSongId, onVote, onWithdr
                     </span>
                     <span className="voting-poll-option-copy">
                       <strong>{song.title}</strong>
-                      <small>{song.currentUserVoted ? 'Đã bình chọn · nhấn để rút phiếu' : song.originalArtist ?? 'Chọn để bình chọn'}</small>
+                      <small>
+                        {song.currentUserVoted
+                          ? song.currentUserVoteSource === 'manager'
+                            ? 'Đã được quản lý ghi nhận · nhấn để rút phiếu'
+                            : 'Đã bình chọn · nhấn để rút phiếu'
+                          : song.originalArtist ?? 'Chọn để bình chọn'}
+                      </small>
+                      {song.participatingArtists.length > 0 && (
+                        <small className="voting-poll-artists">
+                          Nghệ sĩ: {song.participatingArtists.map((artist) => artist.stageName).join(', ')}
+                        </small>
+                      )}
                     </span>
                     {month.showPublicResults && (
                       <span className="voting-poll-result">
@@ -287,7 +297,14 @@ function MonthVoting({ month, canSubmitVote, highlightedSongId, onVote, onWithdr
             <footer className="voting-poll-footer">
               <span>{month.showPublicResults ? `${totalVotes} lượt bình chọn` : 'Bình chọn ẩn kết quả'}</span>
               {month.songs.some((song) => song.currentUserVoted)
-                ? <strong><Check size={14} /> Bạn đã bình chọn</strong>
+                ? (
+                  <strong>
+                    <Check size={14} />
+                    {month.songs.find((song) => song.currentUserVoted)?.currentUserVoteSource === 'manager'
+                      ? 'Phiếu đã được quản lý ghi nhận'
+                      : 'Bạn đã bình chọn'}
+                  </strong>
+                )
                 : <span>Chọn một bài để bình chọn</span>}
             </footer>
           </>
@@ -312,7 +329,11 @@ function VoteHistory() {
           {historyQuery.data.map((item) => (
             <article key={item.recordId}>
               <div><strong>{item.songTitle}</strong><span>{monthNames[item.month - 1]} {item.year}</span></div>
-              <div><span>{format(parseISO(item.votedAt), 'dd/MM/yyyy HH:mm', { locale: vi })}</span><small>{monthStatus(item.monthStatus)}</small></div>
+              <div>
+                <span>{format(parseISO(item.votedAt), 'dd/MM/yyyy HH:mm', { locale: vi })}</span>
+                <small>{item.voteSource === 'manager' ? 'Được quản lý ghi nhận' : 'Tự bình chọn'}</small>
+                <small>{monthStatus(item.monthStatus)}</small>
+              </div>
             </article>
           ))}
         </div>

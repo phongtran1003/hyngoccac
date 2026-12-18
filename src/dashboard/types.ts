@@ -114,6 +114,7 @@ export interface VoteStatisticsArtist {
 export interface VoteStatisticsVoter {
   id: string
   artistId: string | null
+  voteSource: 'account' | 'manager'
   stageName: string
   username: string | null
   artistStageName: string | null

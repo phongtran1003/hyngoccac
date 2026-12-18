@@ -11,6 +11,8 @@ export interface PublicVoteSong {
   notes: string | null
   voteCount: number
   currentUserVoted: boolean
+  currentUserVoteSource: 'account' | 'manager' | null
+  participatingArtists: { id: string; stageName: string }[]
 }
 
 export interface PublicVoteMonth {
@@ -36,6 +38,7 @@ export interface VoteHistoryItem {
   month: number
   year: number
   monthStatus: PublicVoteMonth['status']
+  voteSource: 'account' | 'manager'
 }
 
 export async function hasLinkedArtistForVoting(userId: string): Promise<boolean> {
@@ -90,6 +93,7 @@ export async function listMyVoteHistory(): Promise<VoteHistoryItem[]> {
       month: Number(value.month),
       year: Number(value.year),
       monthStatus: value.month_status as PublicVoteMonth['status'],
+      voteSource: value.vote_source === 'manager' ? 'manager' : 'account',
     }
   })
 }
@@ -121,6 +125,18 @@ function mapMonth(row: unknown): PublicVoteMonth {
         notes: typeof song.notes === 'string' ? song.notes : null,
         voteCount: typeof song.vote_count === 'number' ? song.vote_count : 0,
         currentUserVoted: song.current_user_voted === true,
+        currentUserVoteSource: song.current_user_vote_source === 'manager'
+          ? 'manager'
+          : song.current_user_vote_source === 'account' ? 'account' : null,
+        participatingArtists: Array.isArray(song.participating_artists)
+          ? song.participating_artists.map((artistRow) => {
+              const artist = artistRow as Record<string, unknown>
+              return {
+                id: String(artist.id),
+                stageName: String(artist.stage_name),
+              }
+            })
+          : [],
       }
     }),
   }

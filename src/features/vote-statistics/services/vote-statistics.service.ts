@@ -275,6 +275,7 @@ function mapVoter(row: unknown): VoteStatisticsVoter {
   return {
     id: value.id,
     artistId: nullableText(value.artist_id),
+    voteSource: value.vote_source === 'manager' ? 'manager' : 'account',
     stageName: value.stage_name,
     username: nullableText(value.username),
     artistStageName: nullableText(value.artist_stage_name),
