@@ -34,7 +34,7 @@ export async function createProject(input: ProjectInput): Promise<MusicProject> 
 export async function updateProject(id: string, input: ProjectInput): Promise<MusicProject> {
   const supabase = await getAuthenticatedSupabaseClient()
   const progress = input.completed ? 100 : input.progress
-  const { data, error } = await supabase.rpc('update_project', {
+  const { data, error } = await supabase.rpc('update_project_with_voice_approvals', {
     p_project_id: id,
     p_song_name: input.songName,
     p_start_date: input.startDate,
@@ -42,6 +42,7 @@ export async function updateProject(id: string, input: ProjectInput): Promise<Mu
     p_progress: progress,
     p_completed: input.completed,
     p_member_ids: input.memberIds,
+    p_manual_voice_approved_artist_ids: input.manualVoiceApprovedMemberIds ?? [],
   })
   if (error) throw error
   return mapProject(data)
@@ -57,6 +58,8 @@ function mapProject(row: unknown): MusicProject {
   if (!row || typeof row !== 'object') throw new Error('Danh sách PJ trả về bản ghi không hợp lệ.')
   const value = row as Record<string, unknown>
   const memberIds = value.member_ids
+  const manualVoiceApprovedMemberIds = value.manual_voice_approved_member_ids
+  const recordingApprovedMemberIds = value.recording_approved_member_ids
   if (
     typeof value.id !== 'string'
     || typeof value.song_name !== 'string'
@@ -67,6 +70,10 @@ function mapProject(row: unknown): MusicProject {
     || typeof value.updated_at !== 'string'
     || !Array.isArray(memberIds)
     || !memberIds.every((id) => typeof id === 'string')
+    || !Array.isArray(manualVoiceApprovedMemberIds)
+    || !manualVoiceApprovedMemberIds.every((id) => typeof id === 'string')
+    || !Array.isArray(recordingApprovedMemberIds)
+    || !recordingApprovedMemberIds.every((id) => typeof id === 'string')
   ) {
     throw new Error('Danh sách PJ trả về bản ghi có cấu trúc không được hỗ trợ.')
   }
@@ -74,6 +81,8 @@ function mapProject(row: unknown): MusicProject {
     id: value.id,
     songName: value.song_name,
     memberIds,
+    manualVoiceApprovedMemberIds,
+    recordingApprovedMemberIds,
     startDate: value.start_date,
     deadline: value.deadline,
     progress: value.completed || value.progress >= 100 ? 100 : value.progress,

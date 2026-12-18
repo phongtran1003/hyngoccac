@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { format, addDays, parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import Avatar from '../../../components/shared/Avatar'
 import type { Artist, MusicProject } from '../../../dashboard/types'
 import { projectSchema, type ProjectFormValues } from '../schemas/project.schema'
 import Modal from '../../../components/shared/Modal'
@@ -32,6 +33,7 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
     defaultValues: {
       songName: '',
       memberIds: [],
+      manualVoiceApprovedMemberIds: [],
       startDate: today,
       deadline: initialDeadline,
       progress: 0,
@@ -68,6 +70,7 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
     () => members.filter((member) => member.status === 'active' && votedArtistIds.has(member.id)),
     [members, votedArtistIds],
   )
+  const selectedMemberIds = useWatch({ control, name: 'memberIds' }) ?? []
 
   useEffect(() => {
     reset(
@@ -75,6 +78,7 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
         ? {
             songName: project.songName,
             memberIds: project.memberIds,
+            manualVoiceApprovedMemberIds: project.manualVoiceApprovedMemberIds,
             startDate: project.startDate,
             deadline: project.deadline,
             progress: project.progress,
@@ -83,6 +87,7 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
         : {
             songName: '',
             memberIds: [],
+            manualVoiceApprovedMemberIds: [],
             startDate: today,
             deadline: initialDeadline,
             progress: 0,
@@ -111,7 +116,12 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
   }
 
   const submit = handleSubmit(async (values) => {
-    await onSave(values)
+    await onSave({
+      ...values,
+      manualVoiceApprovedMemberIds: project
+        ? values.manualVoiceApprovedMemberIds.filter((id) => values.memberIds.includes(id))
+        : [],
+    })
   })
 
   return (
@@ -188,6 +198,68 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
             </div>
           )}
         />
+        {project && (
+          <Controller
+            name="manualVoiceApprovedMemberIds"
+            control={control}
+            render={({ field }) => {
+              const selectedMembers = members.filter((member) => selectedMemberIds.includes(member.id))
+              const recordingApprovedIds = new Set(project.recordingApprovedMemberIds)
+              const approvedCount = selectedMembers.filter((member) =>
+                field.value.includes(member.id) || recordingApprovedIds.has(member.id),
+              ).length
+
+              return (
+                <section className="project-voice-approval" aria-label="Duyệt voice cho thành viên PJ">
+                  <div className="project-voice-approval-heading">
+                    <strong>Duyệt voice thủ công</strong>
+                    <span>{approvedCount}/{selectedMembers.length} đã duyệt</span>
+                  </div>
+                  <p className="field-hint">
+                    Có thể đánh dấu nghệ sĩ chưa có tài khoản; khi họ liên kết nghệ sĩ sau này, trạng thái duyệt sẽ được đồng bộ.
+                  </p>
+                  {selectedMembers.length ? (
+                    <div className="project-voice-approval-list">
+                      {selectedMembers.map((member) => {
+                        const manuallyApproved = field.value.includes(member.id)
+                        const recordingApproved = recordingApprovedIds.has(member.id)
+                        return (
+                          <label className="project-voice-approval-row" key={member.id}>
+                            <input
+                              type="checkbox"
+                              checked={manuallyApproved || recordingApproved}
+                              disabled={busy || recordingApproved}
+                              onChange={(event) => {
+                                const next = new Set(field.value)
+                                if (event.target.checked) next.add(member.id)
+                                else next.delete(member.id)
+                                field.onChange([...next])
+                              }}
+                            />
+                            <Avatar name={member.stageName} src={member.avatarUrl ?? undefined} size="sm" />
+                            <span className="project-voice-approval-name">{member.stageName}</span>
+                            <span className="project-voice-approval-account">
+                              {member.username ? `@${member.username}` : 'Chưa liên kết tài khoản'}
+                            </span>
+                            <small>
+                              {recordingApproved
+                                ? 'Đã duyệt bản ghi voice'
+                                : manuallyApproved
+                                  ? 'Admin đã duyệt'
+                                  : 'Chưa duyệt'}
+                            </small>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <span className="field-hint">Chọn thành viên tham gia PJ để đánh dấu duyệt.</span>
+                  )}
+                </section>
+              )
+            }}
+          />
+        )}
         <div className="form-grid-two">
           <label className="form-field">
             <span>Ngày bắt đầu PJ</span>

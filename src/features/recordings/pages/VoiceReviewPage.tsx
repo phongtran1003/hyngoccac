@@ -24,7 +24,7 @@ function VoiceReviewPage() {
   const [rejecting, setRejecting] = useState<VoiceReviewSubmission | null>(null)
 
   const visible = useMemo(() => submissions.filter((item) =>
-    (!onlyPending || item.status === 'pending_review')
+    (item.approvalSource === 'project' || !onlyPending || item.status === 'pending_review')
     && `${item.artistName} ${item.songName} ${item.roleInSong}`.toLowerCase().includes(search.toLowerCase()),
   ), [submissions, onlyPending, search])
 
@@ -64,7 +64,7 @@ function VoiceReviewPage() {
         </label>
         <label className="filter-control pending-only-filter">
           <input type="checkbox" checked={onlyPending} onChange={(event) => setOnlyPending(event.target.checked)} />
-          Chỉ chờ duyệt
+          Chỉ chờ duyệt bản ghi voice
         </label>
       </div>
 
@@ -86,10 +86,16 @@ function VoiceReviewPage() {
                 <span className={`status-badge status-${submission.status}`}>{submission.status === 'pending_review' ? 'Chờ duyệt' : submission.status === 'approved' ? 'Đã duyệt' : submission.status === 'cancelled' ? 'Đã hủy' : 'Bị từ chối'}</span>
               </div>
               <div className="voice-review-meta">
-                <span>Nộp: {format(parseISO(submission.submittedAt), 'd MMM yyyy HH:mm', { locale: vi })}</span>
-                <span>Phiên bản {submission.version}</span>
+                <span>
+                  {submission.approvalSource === 'project' ? 'Admin duyệt: ' : 'Nộp: '}
+                  {format(parseISO(submission.submittedAt), 'd MMM yyyy HH:mm', { locale: vi })}
+                </span>
+                {submission.approvalSource === 'submission' && <span>Phiên bản {submission.version}</span>}
                 {submission.deadline && <span>Deadline: {format(parseISO(submission.deadline), 'd MMM yyyy', { locale: vi })}</span>}
               </div>
+              {submission.approvalSource === 'project' && (
+                <p className="artist-note"><strong>Đã được Admin đánh dấu duyệt trong Quản lý PJ.</strong></p>
+              )}
               {submission.note && <p className="artist-note"><strong>Ghi chú nghệ sĩ:</strong> {submission.note}</p>}
               {submission.rejectionReason && <p className="rejection-feedback"><strong>Đã từ chối:</strong> {submission.rejectionReason}</p>}
               {submission.status === 'pending_review' && submission.artistId !== user?.id && (

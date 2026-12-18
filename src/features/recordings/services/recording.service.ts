@@ -172,9 +172,13 @@ function mapVoiceSubmission(row: unknown): VoiceSubmission {
 
 function mapVoiceReview(row: unknown): VoiceReviewSubmission {
   const value = requireObject(row)
+  if (value.approval_source !== 'submission' && value.approval_source !== 'project') {
+    throw new Error('The voice review response has an unsupported approval source.')
+  }
   return {
     id: requireString(value.id),
     assignmentId: requireString(value.assignment_id),
+    approvalSource: value.approval_source,
     version: typeof value.version === 'number' ? value.version : 0,
     audioUrl: nullableString(value.audio_url),
     note: nullableString(value.note),

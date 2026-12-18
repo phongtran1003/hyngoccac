@@ -67,6 +67,8 @@ export interface MusicProject {
   id: string
   songName: string
   memberIds: string[]
+  manualVoiceApprovedMemberIds: string[]
+  recordingApprovedMemberIds: string[]
   startDate: string
   deadline: string
   progress: number
@@ -174,6 +176,7 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 export interface ProjectInput {
   songName: string
   memberIds: string[]
+  manualVoiceApprovedMemberIds?: string[]
   startDate: string
   deadline: string
   progress: number
@@ -226,6 +229,7 @@ export interface RecordingAssignment {
 export interface VoiceReviewSubmission {
   id: string
   assignmentId: string
+  approvalSource: 'submission' | 'project'
   version: number
   audioUrl: string | null
   note: string | null

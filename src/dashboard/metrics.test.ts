@@ -7,6 +7,8 @@ function project(id: string, updatedAt: string): MusicProject {
     id,
     songName: `Project ${id}`,
     memberIds: [],
+    manualVoiceApprovedMemberIds: [],
+    recordingApprovedMemberIds: [],
     startDate: '2026-12-01',
     deadline: '2026-12-31',
     progress: 0,

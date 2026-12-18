@@ -19,6 +19,8 @@ const projectRow = {
   completed: true,
   updated_at: '2026-12-10T10:00:00.000Z',
   member_ids: ['member-1', 'member-2'],
+  manual_voice_approved_member_ids: ['member-2'],
+  recording_approved_member_ids: ['member-1'],
 }
 
 describe('Supabase project service', () => {
@@ -34,6 +36,8 @@ describe('Supabase project service', () => {
         id: 'project-1',
         songName: 'Moonlit Avenue',
         memberIds: ['member-1', 'member-2'],
+        manualVoiceApprovedMemberIds: ['member-2'],
+        recordingApprovedMemberIds: ['member-1'],
         startDate: '2026-12-01',
         deadline: '2026-12-20',
         progress: 100,
@@ -53,6 +57,7 @@ describe('Supabase project service', () => {
       progress: 100,
       completed: true,
       memberIds: ['member-1', 'member-2'],
+      manualVoiceApprovedMemberIds: ['member-2'],
     }
 
     await expect(createProject(values)).resolves.toMatchObject({ id: 'project-1', progress: 100 })
@@ -62,9 +67,10 @@ describe('Supabase project service', () => {
       p_completed: true,
       p_progress: 100,
     }))
-    expect(rpcMock).toHaveBeenNthCalledWith(2, 'update_project', expect.objectContaining({
+    expect(rpcMock).toHaveBeenNthCalledWith(2, 'update_project_with_voice_approvals', expect.objectContaining({
       p_project_id: 'project-1',
       p_member_ids: ['member-1', 'member-2'],
+      p_manual_voice_approved_artist_ids: ['member-2'],
     }))
   })
 
