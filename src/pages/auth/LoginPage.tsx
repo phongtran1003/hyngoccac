@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { LoaderCircle, UserRound } from 'lucide-react'
 import { useAuth } from '../../dashboard/useAuth'
@@ -17,6 +17,8 @@ import { getAuthErrorMessage, sendPasswordReset, signIn } from '../../services/a
 
 function LoginPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const redirect = searchParams.get('redirect')
   const { refreshUser } = useAuth()
   const [rememberMe, setRememberMe] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -60,7 +62,8 @@ function LoginPage() {
             ? 'Chào mừng bạn quay trở lại!'
             : `Chào mừng ${result.user.stageName} quay trở lại!`
         )
-        navigate('/dashboard', { replace: true })
+        const safeRedirect = redirect?.startsWith('/') ? redirect : '/dashboard'
+        navigate(safeRedirect, { replace: true })
       }
     } catch (error) {
       toast.error(getAuthErrorMessage(error))

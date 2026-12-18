@@ -60,9 +60,13 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
   }, [voteMonths, existingProjects])
   const voteSongs = useMemo(() => availableMonths.flatMap((month) => month.songs), [availableMonths])
   const selectedVoteSong = voteSongs.find((song) => song.id === voteSongId)
-  const voters = useMemo(
-    () => (selectedVoteSong?.artists ?? []).map((artist) => ({ ...artist, status: 'active' as const })),
+  const votedArtistIds = useMemo(
+    () => new Set((selectedVoteSong?.voters ?? []).flatMap((voter) => voter.artistId ? [voter.artistId] : [])),
     [selectedVoteSong],
+  )
+  const voters = useMemo(
+    () => members.filter((member) => member.status === 'active' && votedArtistIds.has(member.id)),
+    [members, votedArtistIds],
   )
 
   useEffect(() => {
@@ -98,7 +102,12 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
     setVoteSongId(songId)
     const song = voteSongs.find((item) => item.id === songId)
     setValue('songName', song?.title ?? '', { shouldValidate: true })
-    setValue('memberIds', song ? song.artists.map((artist) => artist.id) : [], { shouldValidate: true })
+    const artistIds = new Set((song?.voters ?? []).flatMap((voter) => voter.artistId ? [voter.artistId] : []))
+    setValue(
+      'memberIds',
+      members.filter((member) => member.status === 'active' && artistIds.has(member.id)).map((member) => member.id),
+      { shouldValidate: true },
+    )
   }
 
   const submit = handleSubmit(async (values) => {
@@ -158,18 +167,23 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
             <div className="form-field">
               <span className="form-label">
                 Thành viên tham gia
-                {source === 'vote' && !project && selectedVoteSong ? ` (${voters.length} người bình chọn)` : ''}
+                {source === 'vote' && !project && selectedVoteSong ? ` (${voters.length} nghệ sĩ đã vote)` : ''}
               </span>
               {source === 'vote' && !project && !selectedVoteSong ? (
                 <span className="field-hint">Hãy chọn bài hát Vote trước để tải danh sách người bình chọn.</span>
               ) : (
                 <MemberPicker
-                  members={source === 'vote' && !project ? voters : members}
+                  members={members}
                   noun="artist"
                   value={field.value}
                   onChange={field.onChange}
                   error={errors.memberIds?.message}
                 />
+              )}
+              {source === 'vote' && !project && selectedVoteSong && (
+                <span className="field-hint">
+                  Đã tự chọn {voters.length} nghệ sĩ từ lượt vote. Bạn có thể thêm hoặc bỏ chọn nghệ sĩ khác.
+                </span>
               )}
             </div>
           )}

@@ -8,7 +8,6 @@ import Sidebar from './Sidebar'
 function DashboardLayout() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
-  const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
 
@@ -32,19 +31,16 @@ function DashboardLayout() {
   }
 
   return (
-    <div className={`dashboard-frame${collapsed ? ' sidebar-is-collapsed' : ''}`}>
+    <div className="dashboard-frame">
       <Sidebar
         user={user}
-        collapsed={collapsed}
         mobileOpen={mobileOpen}
-        onToggleCollapsed={() => setCollapsed((value) => !value)}
         onCloseMobile={() => setMobileOpen(false)}
-        onSignOut={handleSignOut}
       />
       <div className="dashboard-main">
         <Header
           user={user}
-          onOpenMenu={() => { setCollapsed(false); setMobileOpen(true) }}
+          onOpenMenu={() => setMobileOpen(true)}
           onSignOut={handleSignOut}
         />
         <main className="dashboard-content">

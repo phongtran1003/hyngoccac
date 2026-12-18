@@ -80,7 +80,13 @@ function Header({ user, onOpenMenu, onSignOut }: HeaderProps) {
           {userMenuOpen && (
             <div className="header-popover user-popover">
               <div className="popover-user">
-                <strong>{user.stageName}</strong>
+                <div className="popover-user-identity">
+                  <Avatar name={user.stageName} src={user.avatarUrl ?? undefined} size="sm" />
+                  <div>
+                    <strong>{user.stageName}</strong>
+                    <span>{user.roleName}</span>
+                  </div>
+                </div>
                 <span>{user.email}</span>
               </div>
               <Link to="/dashboard/settings" onClick={() => setUserMenuOpen(false)}>

@@ -111,6 +111,17 @@ export interface VoteStatisticsArtist {
   participationStatus: string | null
 }
 
+export interface VoteStatisticsVoter {
+  id: string
+  artistId: string | null
+  stageName: string
+  username: string | null
+  artistStageName: string | null
+  avatarPath: string | null
+  avatarUrl: string | null
+  votedAt: string
+}
+
 export interface VoteStatisticsSong {
   id: string
   songName: string
@@ -121,6 +132,7 @@ export interface VoteStatisticsSong {
   updatedAt: string
   voteCount: number
   artists: VoteStatisticsArtist[]
+  voters: VoteStatisticsVoter[]
 }
 
 export type VoteMonthStatus = 'planning' | 'open' | 'closed'
@@ -132,6 +144,9 @@ export interface VoteMonth {
   year: number
   description: string | null
   status: VoteMonthStatus
+  startAt?: string | null
+  endAt?: string | null
+  showPublicResults?: boolean
   songs: VoteSong[]
 }
 
@@ -150,6 +165,7 @@ export interface VoteSong {
   updatedAt: string
   voteCount: number
   artists: VoteStatisticsArtist[]
+  voters: VoteStatisticsVoter[]
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system'

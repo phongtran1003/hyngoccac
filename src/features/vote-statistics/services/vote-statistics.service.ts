@@ -4,21 +4,36 @@ import type {
   VoteSong,
   VoteSongStatus,
   VoteStatisticsArtist,
+  VoteStatisticsVoter,
 } from '../../../dashboard/types'
 import { getAuthenticatedSupabaseClient } from '../../../services/auth.service'
 import { getAvatarDisplayUrl, resolveAvatarUrls } from '../../../services/avatar-storage.service'
 
 export async function listVoteStatistics(): Promise<VoteMonth[]> {
   const supabase = await getAuthenticatedSupabaseClient()
-  const { data, error } = await supabase.rpc('list_vote_statistics')
+  const [{ data, error }, { data: voterData, error: voterError }] = await Promise.all([
+    supabase.rpc('list_vote_statistics'),
+    supabase.rpc('list_vote_voters'),
+  ])
   if (error) throw error
+  if (voterError) throw voterError
   if (!Array.isArray(data)) return []
 
-  const months = data.map(mapMonth)
+  const votersBySongId = mapVoteVoters(voterData)
+  const months = data.map(mapMonth).map((month) => ({
+    ...month,
+    songs: month.songs.map((song) => ({
+      ...song,
+      voters: votersBySongId.get(song.id) ?? [],
+    })),
+  }))
   const signedUrls = await resolveAvatarUrls(
     supabase,
     months.flatMap((month) => month.songs.flatMap((song) =>
-      song.artists.flatMap((artist) => [artist.avatarPath, artist.accountAvatarUrl]),
+      [
+        ...song.artists.flatMap((artist) => [artist.avatarPath, artist.accountAvatarUrl]),
+        ...song.voters.map((voter) => voter.avatarPath),
+      ],
     )),
   )
   return months.map((month) => ({
@@ -30,22 +45,45 @@ export async function listVoteStatistics(): Promise<VoteMonth[]> {
         avatarUrl: getAvatarDisplayUrl(artist.avatarPath, signedUrls)
           ?? getAvatarDisplayUrl(artist.accountAvatarUrl, signedUrls),
       })),
+      voters: song.voters.map((voter) => ({
+        ...voter,
+        avatarUrl: getAvatarDisplayUrl(voter.avatarPath, signedUrls),
+      })),
     })),
   }))
 }
 
-export async function createVoteMonth(input: { month: number; year: number; description: string; status: VoteMonthStatus }): Promise<void> {
+export async function createVoteMonth(input: {
+  month: number
+  year: number
+  description: string
+  status: VoteMonthStatus
+  startAt: string | null
+  endAt: string | null
+  showPublicResults: boolean
+}): Promise<void> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { error } = await supabase.rpc('create_vote_month', {
     p_month: input.month,
     p_year: input.year,
     p_description: input.description,
     p_status: input.status,
+    p_start_at: input.startAt,
+    p_end_at: input.endAt,
+    p_show_public_results: input.showPublicResults,
   })
   if (error) throw error
 }
 
-export async function updateVoteMonth(id: string, input: { month: number; year: number; description: string; status: VoteMonthStatus }): Promise<void> {
+export async function updateVoteMonth(id: string, input: {
+  month: number
+  year: number
+  description: string
+  status: VoteMonthStatus
+  startAt: string | null
+  endAt: string | null
+  showPublicResults: boolean
+}): Promise<void> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { error } = await supabase.rpc('update_vote_month', {
     p_id: id,
@@ -53,6 +91,9 @@ export async function updateVoteMonth(id: string, input: { month: number; year: 
     p_year: input.year,
     p_description: input.description,
     p_status: input.status,
+    p_start_at: input.startAt,
+    p_end_at: input.endAt,
+    p_show_public_results: input.showPublicResults,
   })
   if (error) throw error
 }
@@ -172,6 +213,9 @@ function mapMonth(row: unknown): VoteMonth {
     year: value.year,
     description: typeof value.description === 'string' ? value.description : null,
     status: value.status as VoteMonthStatus,
+    startAt: nullableText(value.start_at),
+    endAt: nullableText(value.end_at),
+    showPublicResults: typeof value.show_public_results === 'boolean' ? value.show_public_results : true,
     songs: value.songs.map(mapSong),
   }
 }
@@ -200,8 +244,43 @@ function mapSong(row: unknown): VoteSong {
     notes: nullableText(value.notes),
     createdAt: typeof value.created_at === 'string' ? value.created_at : '',
     updatedAt: typeof value.updated_at === 'string' ? value.updated_at : '',
-    voteCount: value.artists.length,
+    voteCount: typeof value.vote_count === 'number'
+      ? value.vote_count
+      : value.artists.length,
     artists: value.artists.map(mapArtist),
+    voters: [],
+  }
+}
+
+function mapVoteVoters(data: unknown): Map<string, VoteStatisticsVoter[]> {
+  if (!Array.isArray(data)) return new Map()
+  const votersBySongId = new Map<string, VoteStatisticsVoter[]>()
+  for (const row of data) {
+    if (!row || typeof row !== 'object') throw new Error('Vote voter data returned an invalid record.')
+    const value = row as Record<string, unknown>
+    if (typeof value.song_id !== 'string' || !Array.isArray(value.voters)) {
+      throw new Error('Vote voter data returned an unsupported record shape.')
+    }
+    votersBySongId.set(value.song_id, value.voters.map(mapVoter))
+  }
+  return votersBySongId
+}
+
+function mapVoter(row: unknown): VoteStatisticsVoter {
+  if (!row || typeof row !== 'object') throw new Error('Vote voter returned an invalid record.')
+  const value = row as Record<string, unknown>
+  if (typeof value.id !== 'string' || typeof value.stage_name !== 'string' || typeof value.voted_at !== 'string') {
+    throw new Error('Vote voter returned an unsupported record shape.')
+  }
+  return {
+    id: value.id,
+    artistId: nullableText(value.artist_id),
+    stageName: value.stage_name,
+    username: nullableText(value.username),
+    artistStageName: nullableText(value.artist_stage_name),
+    avatarPath: nullableText(value.avatar_url),
+    avatarUrl: null,
+    votedAt: value.voted_at,
   }
 }
 

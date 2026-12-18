@@ -17,6 +17,7 @@ const song = (overrides: Partial<VoteSong>): VoteSong => ({
   updatedAt: '2026-12-05T00:00:00Z',
   voteCount: 10,
   artists: [],
+  voters: [],
   ...overrides,
 })
 

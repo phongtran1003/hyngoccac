@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { Toaster } from 'sonner'
 import Providers from './app/Providers'
@@ -26,6 +26,7 @@ const VoteStatisticsPage = lazy(() => import('./features/vote-statistics/pages/V
 const TikTokReleasesPage = lazy(() => import('./features/tiktok-releases/pages/TikTokReleasesPage'))
 const MyRecordingsPage = lazy(() => import('./features/recordings/pages/MyRecordingsPage'))
 const VoiceReviewPage = lazy(() => import('./features/recordings/pages/VoiceReviewPage'))
+const VotingPage = lazy(() => import('./features/voting/pages/VotingPage'))
 
 function PageLoading() {
   return <div className="page-loading"><span className="spinner" />Đang tải trang…</div>
@@ -33,10 +34,14 @@ function PageLoading() {
 
 function RequireAuth() {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) {
     return <main className="auth-restoring"><span className="spinner" />Đang khôi phục phiên đăng nhập Hy Ngọc Các…</main>
   }
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) {
+    const redirect = `${location.pathname}${location.search}${location.hash}`
+    return <Navigate to={`/login?redirect=${encodeURIComponent(redirect)}`} replace />
+  }
   if (getAccountAccessMessage(user)) return <Navigate to="/account-status" replace />
   return <Outlet />
 }
@@ -77,6 +82,11 @@ function AppRoutes() {
         <Route path="/auth/callback" element={<AuthCallbackRedirect />} />
         <Route path="/account-status" element={<AccountAccessPage />} />
         <Route element={<RequireAuth />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/vote" element={<Suspense fallback={<PageLoading />}><VotingPage /></Suspense>} />
+            <Route path="/vote/:monthKey" element={<Suspense fallback={<PageLoading />}><VotingPage /></Suspense>} />
+            <Route path="/vote/:monthKey/:songId" element={<Suspense fallback={<PageLoading />}><VotingPage /></Suspense>} />
+          </Route>
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<RequirePagePermission page="dashboard"><Suspense fallback={<PageLoading />}><DashboardHome /></Suspense></RequirePagePermission>} />
             <Route path="projects" element={<RequirePagePermission page="projects"><Suspense fallback={<PageLoading />}><ProjectsPage /></Suspense></RequirePagePermission>} />

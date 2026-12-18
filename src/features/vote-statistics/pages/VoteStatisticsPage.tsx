@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { CalendarDays, ChevronRight, Music2, Pencil, Plus, Search, Trash2, Users, Vote } from 'lucide-react'
+import { CalendarDays, ChevronRight, Music2, Pencil, Plus, Search, Share2, Trash2, Users, Vote } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -50,13 +50,52 @@ const monthNames = [
   'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
 ]
 
-function monthStatusLabel(status: VoteMonthStatus) {
-  const labels: Record<VoteMonthStatus, string> = {
+function formatDateTimeLocal(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (number: number) => String(number).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+export type VoteMonthDisplayState = 'planning' | 'open' | 'expired' | 'closed'
+
+export function getVoteMonthDisplayState(month: VoteMonth, now = new Date()): VoteMonthDisplayState {
+  if (month.status === 'closed') return 'closed'
+  if (month.status === 'open' && month.endAt) {
+    const endTime = new Date(month.endAt).getTime()
+    if (Number.isFinite(endTime) && endTime <= now.getTime()) return 'expired'
+  }
+  return month.status
+}
+
+function monthDisplayLabel(month: VoteMonth) {
+  const state = getVoteMonthDisplayState(month)
+  const labels: Record<VoteMonthDisplayState, string> = {
     planning: 'Đang lên kế hoạch',
     open: 'Đang mở',
+    expired: 'Đã hết hạn',
     closed: 'Đã đóng',
   }
-  return labels[status] ?? status
+  return labels[state]
+}
+
+function formatVotePeriod(month: VoteMonth) {
+  if (!month.startAt && !month.endAt) return 'Chưa đặt thời gian bình chọn'
+  const formatTime = (value: string) => format(parseISO(value), 'dd/MM/yyyy HH:mm', { locale: vi })
+  if (month.startAt && month.endAt) return `${formatTime(month.startAt)} – ${formatTime(month.endAt)}`
+  if (month.startAt) return `Bắt đầu: ${formatTime(month.startAt)}`
+  return `Kết thúc: ${formatTime(month.endAt as string)}`
+}
+
+async function shareVoteLink(monthKey: string, songId?: string) {
+  const path = `/vote/${monthKey}${songId ? `/${songId}` : ''}`
+  const url = new URL(path, window.location.origin).toString()
+  if (navigator.share) {
+    await navigator.share({ title: 'Bình chọn Hy Ngọc Các', url })
+    return
+  }
+  await navigator.clipboard.writeText(url)
+  toast.success('Đã sao chép liên kết bình chọn.')
 }
 
 function songStatusLabel(status: VoteSongStatus) {
@@ -127,6 +166,9 @@ function VoteStatisticsPage() {
       year: number
       description: string
       status: VoteMonthStatus
+      startAt: string | null
+      endAt: string | null
+      showPublicResults: boolean
     }) => input.id
       ? updateVoteMonth(input.id, input)
       : createVoteMonth(input),
@@ -306,7 +348,10 @@ function VoteStatisticsPage() {
               ) : (
                 <div className="vote-month-grid">
                   {visibleCards.map((card) => (
-                    <article className="vote-month-card" key={card.id}>
+                    <article
+                      className={`vote-month-card vote-month-${getVoteMonthDisplayState(card.month)}`}
+                      key={card.id}
+                    >
                       <button
                         type="button"
                         className="vote-month-open"
@@ -314,10 +359,16 @@ function VoteStatisticsPage() {
                       >
                         <div className="vote-month-heading">
                           <div>
-                            <span>{monthStatusLabel(card.month.status)}</span>
+                            <span className={`vote-month-state state-${getVoteMonthDisplayState(card.month)}`}>
+                              {monthDisplayLabel(card.month)}
+                            </span>
                             <strong>{card.label}</strong>
                           </div>
                           <ChevronRight size={18} />
+                        </div>
+                        <div className="vote-month-period">
+                          <CalendarDays size={14} />
+                          <span>{formatVotePeriod(card.month)}</span>
                         </div>
                         <div className="vote-month-stats">
                           <Stat label="Bài hát" value={card.month.songs.length} />
@@ -522,10 +573,23 @@ function MonthDetail({
 
       <div className="vote-detail-heading">
         <div>
-          <span>{monthStatusLabel(month.month.status)}</span>
+          <span className={`vote-month-state state-${getVoteMonthDisplayState(month.month)}`}>
+            {monthDisplayLabel(month.month)}
+          </span>
           <h2>{month.label}</h2>
+          <div className="vote-detail-period">
+            <CalendarDays size={14} />
+            <span>{formatVotePeriod(month.month)}</span>
+          </div>
         </div>
         <div className="vote-detail-actions">
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={() => void shareVoteLink(month.key).catch(() => toast.error('Không thể chia sẻ liên kết bình chọn.'))}
+          >
+            <Share2 size={15} /> Chia sẻ liên kết
+          </button>
           {canEdit && (
             <button type="button" className="button button-outline" onClick={onEditMonth}>
               <Pencil size={15} /> Chỉnh sửa tháng
@@ -603,19 +667,7 @@ function MonthDetail({
                 </td>
                 <td>{song.voteCount}</td>
                 <td>
-                  <div className="artist-preview">
-                    {song.artists.slice(0, 4).map((artist) => (
-                      <Avatar
-                        key={artist.id}
-                        name={artist.stageName}
-                        src={artist.avatarUrl ?? undefined}
-                        size="sm"
-                      />
-                    ))}
-                    {song.artists.length > 4 && (
-                      <span className="artist-preview-count">+{song.artists.length - 4}</span>
-                    )}
-                  </div>
+                  <VotedArtistPreview song={song} />
                 </td>
                 <td>
                   <span className={`status-badge status-${song.status}`}>
@@ -694,6 +746,7 @@ function SongDetail({
   onEditArtist: (artist: VoteStatisticsArtist) => void
   onRemoveArtist: (artist: VoteStatisticsArtist) => void
 }) {
+  const mappedVoters = song.voters.filter((voter) => voter.artistStageName)
   return (
     <section className="data-card vote-detail-card">
       <div className="vote-breadcrumb">
@@ -813,7 +866,73 @@ function SongDetail({
           </div>
         )}
       </div>
+
+      <div className="vote-artist-section">
+        <div className="vote-section-heading">
+          <h3>Nghệ sĩ đã bình chọn</h3>
+          <span>{mappedVoters.length}</span>
+        </div>
+
+        {mappedVoters.length === 0 ? (
+          <div className="vote-state">Chưa có nghệ sĩ được liên kết nào bình chọn bài hát này.</div>
+        ) : (
+          <div className="vote-voted-artists-list">
+            {mappedVoters.map((voter) => (
+              <div className="vote-voted-artist-row" key={voter.id}>
+                <Avatar
+                  name={voter.artistStageName ?? ''}
+                  src={voter.avatarUrl ?? undefined}
+                  size="sm"
+                />
+                <div className="vote-voted-artist-copy">
+                  <strong>{voter.artistStageName}</strong>
+                </div>
+                <time dateTime={voter.votedAt}>
+                  {format(parseISO(voter.votedAt), 'dd/MM/yyyy HH:mm', { locale: vi })}
+                </time>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </section>
+  )
+}
+
+function VotedArtistPreview({ song }: { song: VoteSong }) {
+  const mappedVoters = song.voters.filter((voter) => voter.artistStageName)
+  const unlinkedCount = song.voters.length - mappedVoters.length
+
+  if (mappedVoters.length === 0) {
+    return <span className="vote-voters-empty">{song.voters.length ? 'Chưa gán nghệ sĩ' : 'Chưa có'}</span>
+  }
+
+  const shownVoters = mappedVoters.slice(0, 2)
+
+  return (
+    <div className="member-stack">
+      <div className="avatar-stack">
+        {shownVoters.map((voter) => (
+          <Avatar
+            key={voter.id}
+            name={voter.artistStageName ?? ''}
+            src={voter.avatarUrl ?? undefined}
+            size="sm"
+            title={voter.artistStageName ?? ''}
+          />
+        ))}
+        {mappedVoters.length > 2 && <span className="avatar-overflow">+{mappedVoters.length - 2}</span>}
+      </div>
+      <span>
+        {shownVoters.map((voter) => voter.artistStageName).join(', ')}
+        {mappedVoters.length > 2 ? ` +${mappedVoters.length - 2}` : ''}
+      </span>
+      {unlinkedCount > 0 && (
+        <span className="vote-voters-empty" title="Phiếu từ tài khoản chưa gán nghệ sĩ">
+          +{unlinkedCount} chưa gán
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -831,12 +950,18 @@ function MonthFormModal({
     year: number
     description: string
     status: VoteMonthStatus
+    startAt: string | null
+    endAt: string | null
+    showPublicResults: boolean
   }) => void
 }) {
   const [monthNumber, setMonthNumber] = useState(month?.month ?? new Date().getMonth() + 1)
   const [year, setYear] = useState(month?.year ?? new Date().getFullYear())
   const [description, setDescription] = useState(month?.description ?? '')
   const [status, setStatus] = useState<VoteMonthStatus>(month?.status ?? 'planning')
+  const [startAt, setStartAt] = useState(month?.startAt ? formatDateTimeLocal(month.startAt) : '')
+  const [endAt, setEndAt] = useState(month?.endAt ? formatDateTimeLocal(month.endAt) : '')
+  const [showPublicResults, setShowPublicResults] = useState(month?.showPublicResults ?? true)
 
   return (
     <Modal
@@ -848,7 +973,19 @@ function MonthFormModal({
         className="modal-form"
         onSubmit={(event) => {
           event.preventDefault()
-          onSave({ month: monthNumber, year, description, status })
+          if (startAt && endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) {
+            toast.error('Thời gian kết thúc phải sau thời gian bắt đầu.')
+            return
+          }
+          onSave({
+            month: monthNumber,
+            year,
+            description,
+            status,
+            startAt: startAt ? new Date(startAt).toISOString() : null,
+            endAt: endAt ? new Date(endAt).toISOString() : null,
+            showPublicResults,
+          })
         }}
       >
         <div className="form-grid-two">
@@ -900,6 +1037,37 @@ function MonthFormModal({
             <option value="open">Đang mở</option>
             <option value="closed">Đã đóng</option>
           </select>
+        </label>
+
+        <div className="form-grid-two">
+          <label className="form-field">
+            <span>Bắt đầu bình chọn</span>
+            <input
+              className="field-control"
+              type="datetime-local"
+              value={startAt}
+              onChange={(event) => setStartAt(event.target.value)}
+            />
+          </label>
+          <label className="form-field">
+            <span>Kết thúc bình chọn</span>
+            <input
+              className="field-control"
+              type="datetime-local"
+              value={endAt}
+              onChange={(event) => setEndAt(event.target.value)}
+            />
+          </label>
+        </div>
+
+        <label className="remember-option">
+          <input
+            type="checkbox"
+            checked={showPublicResults}
+            onChange={(event) => setShowPublicResults(event.target.checked)}
+          />
+          <span className="custom-checkbox" aria-hidden="true" />
+          <span>Hiển thị tổng lượt bình chọn công khai</span>
         </label>
 
         <div className="modal-actions">
