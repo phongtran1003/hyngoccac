@@ -3875,7 +3875,6 @@ select.field-control {
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
-    overflow-x: clip;
   }
 
   #root,
@@ -3886,12 +3885,15 @@ select.field-control {
 
   .dashboard-frame {
     min-height: 0;
-    overflow-x: clip;
+    overflow-x: hidden;
   }
 
   .dashboard-content,
   .dashboard-page,
+  .page-heading,
   .data-card,
+  .table-toolbar,
+  .toolbar-filters,
   .table-scroll {
     min-width: 0;
     max-width: 100%;
@@ -3899,7 +3901,14 @@ select.field-control {
 
   .dashboard-main {
     min-height: 100dvh;
-    overflow-x: clip;
+    overflow-x: hidden;
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
