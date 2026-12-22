@@ -17,6 +17,7 @@ import ProjectFormModal from '../components/ProjectFormModal'
 import type { ProjectFormValues } from '../schemas/project.schema'
 import { exportProjectsToExcel } from '../services/project-export.service'
 import { createProject, deleteProject, getProjectStatus, listProjects, updateProject } from '../services/project.service'
+import { revokeProjectVoiceApproval } from '../../recordings/services/recording.service'
 
 const pageSize = 6
 type SortKey = 'songName' | 'startDate' | 'deadline' | 'progress'
@@ -27,6 +28,7 @@ function ProjectsPage() {
   const canCreate = hasPermission(user, 'projects', 'create')
   const canEdit = hasPermission(user, 'projects', 'edit')
   const canDelete = hasPermission(user, 'projects', 'delete')
+  const canRevokeVoiceApproval = user?.isAdmin === true || user?.role === 'qtv'
   const { data: projects = [], isLoading, isError } = useQuery({ queryKey: ['projects'], queryFn: listProjects })
   const { data: members = [] } = useQuery({ queryKey: ['artists'], queryFn: listArtists })
   const [search, setSearch] = useState('')
@@ -58,6 +60,14 @@ function ProjectsPage() {
       queryClient.invalidateQueries({ queryKey: ['recordings'] }),
       queryClient.invalidateQueries({ queryKey: ['activities', 'recent'] }),
       queryClient.invalidateQueries({ queryKey: ['tiktok_releases'] }),
+    ]),
+  })
+  const revokeVoiceApprovalMutation = useMutation({
+    mutationFn: ({ projectId, artistId }: { projectId: string; artistId: string }) =>
+      revokeProjectVoiceApproval(projectId, artistId),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['projects'] }),
+      queryClient.invalidateQueries({ queryKey: ['recordings'] }),
     ]),
   })
   const deleteMutation = useMutation({
@@ -127,6 +137,23 @@ function ProjectsPage() {
       setDeleting(null)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Không thể xóa PJ này.')
+    }
+  }
+
+  const handleRevokeVoiceApproval = async (projectId: string, artistId: string) => {
+    try {
+      await revokeVoiceApprovalMutation.mutateAsync({ projectId, artistId })
+      const artistName = members.find((member) => member.id === artistId)?.stageName ?? 'nghệ sĩ'
+      toast.success(`Đã gỡ duyệt voice của ${artistName}. Họ có thể thu và gửi lại.`)
+      return true
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+          ? error.message
+          : null
+      toast.error(message || 'Không thể gỡ duyệt voice.')
+      return false
     }
   }
 
@@ -265,11 +292,14 @@ function ProjectsPage() {
 
       {formOpen && (
         <ProjectFormModal
+          key={editing?.id ?? 'new'}
           members={members}
           project={editing}
-          busy={createMutation.isPending || updateMutation.isPending}
+          busy={createMutation.isPending || updateMutation.isPending || revokeVoiceApprovalMutation.isPending}
+          canRevokeVoiceApproval={canRevokeVoiceApproval}
           onClose={() => { setFormOpen(false); setEditing(null) }}
           onSave={handleSave}
+          onRevokeVoiceApproval={handleRevokeVoiceApproval}
         />
       )}
       {exportOpen && (

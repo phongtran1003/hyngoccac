@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format, addDays, parseISO } from 'date-fns'
+import { RotateCcw } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
@@ -14,17 +15,31 @@ interface ProjectFormModalProps {
   members: Artist[]
   project?: MusicProject | null
   busy?: boolean
+  canRevokeVoiceApproval: boolean
   onClose: () => void
   onSave: (values: ProjectFormValues) => Promise<void>
+  onRevokeVoiceApproval: (projectId: string, artistId: string) => Promise<boolean>
 }
 
-function ProjectFormModal({ members, project, busy = false, onClose, onSave }: ProjectFormModalProps) {
+function ProjectFormModal({
+  members,
+  project,
+  busy = false,
+  canRevokeVoiceApproval,
+  onClose,
+  onSave,
+  onRevokeVoiceApproval,
+}: ProjectFormModalProps) {
   const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  const [revokingArtistId, setRevokingArtistId] = useState<string | null>(null)
+  const [locallyRevokedArtistIds, setLocallyRevokedArtistIds] = useState<Set<string>>(() => new Set())
+  const [revokeTarget, setRevokeTarget] = useState<Artist | null>(null)
   const initialDeadline = format(addDays(parseISO(today), 7), 'yyyy-MM-dd')
   const {
     register,
     handleSubmit,
     control,
+    getValues,
     setValue,
     reset,
     formState: { errors },
@@ -124,6 +139,24 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
     })
   })
 
+  const confirmVoiceRevocation = async () => {
+    if (!project || !revokeTarget) return
+    const artistId = revokeTarget.id
+    setRevokingArtistId(artistId)
+    try {
+      if (await onRevokeVoiceApproval(project.id, artistId)) {
+        setValue(
+          'manualVoiceApprovedMemberIds',
+          getValues('manualVoiceApprovedMemberIds').filter((id) => id !== artistId),
+        )
+        setLocallyRevokedArtistIds((current) => new Set(current).add(artistId))
+        setRevokeTarget(null)
+      }
+    } finally {
+      setRevokingArtistId(null)
+    }
+  }
+
   return (
     <Modal
       title={project ? 'Sửa PJ' : 'Thêm PJ mới'}
@@ -206,7 +239,8 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
               const selectedMembers = members.filter((member) => selectedMemberIds.includes(member.id))
               const recordingApprovedIds = new Set(project.recordingApprovedMemberIds)
               const approvedCount = selectedMembers.filter((member) =>
-                field.value.includes(member.id) || recordingApprovedIds.has(member.id),
+                !locallyRevokedArtistIds.has(member.id)
+                && (field.value.includes(member.id) || recordingApprovedIds.has(member.id)),
               ).length
 
               return (
@@ -221,39 +255,80 @@ function ProjectFormModal({ members, project, busy = false, onClose, onSave }: P
                   {selectedMembers.length ? (
                     <div className="project-voice-approval-list">
                       {selectedMembers.map((member) => {
-                        const manuallyApproved = field.value.includes(member.id)
-                        const recordingApproved = recordingApprovedIds.has(member.id)
+                        const locallyRevoked = locallyRevokedArtistIds.has(member.id)
+                        const manuallyApproved = field.value.includes(member.id) && !locallyRevoked
+                        const recordingApproved = recordingApprovedIds.has(member.id) && !locallyRevoked
+                        const approvalExists = manuallyApproved || recordingApproved
                         return (
-                          <label className="project-voice-approval-row" key={member.id}>
-                            <input
-                              type="checkbox"
-                              checked={manuallyApproved || recordingApproved}
-                              disabled={busy || recordingApproved}
-                              onChange={(event) => {
-                                const next = new Set(field.value)
-                                if (event.target.checked) next.add(member.id)
-                                else next.delete(member.id)
-                                field.onChange([...next])
-                              }}
-                            />
-                            <Avatar name={member.stageName} src={member.avatarUrl ?? undefined} size="sm" />
-                            <span className="project-voice-approval-name">{member.stageName}</span>
-                            <span className="project-voice-approval-account">
-                              {member.username ? `@${member.username}` : 'Chưa liên kết tài khoản'}
-                            </span>
-                            <small>
-                              {recordingApproved
-                                ? 'Đã duyệt bản ghi voice'
-                                : manuallyApproved
-                                  ? 'Admin đã duyệt'
-                                  : 'Chưa duyệt'}
-                            </small>
-                          </label>
+                          <div className="project-voice-approval-row" key={member.id}>
+                            <label className="project-voice-approval-toggle">
+                              <input
+                                type="checkbox"
+                                checked={approvalExists}
+                                disabled={busy || recordingApproved}
+                                onChange={(event) => {
+                                  const next = new Set(field.value)
+                                  if (event.target.checked) next.add(member.id)
+                                  else next.delete(member.id)
+                                  field.onChange([...next])
+                                }}
+                              />
+                              <Avatar name={member.stageName} src={member.avatarUrl ?? undefined} size="sm" />
+                              <span className="project-voice-approval-name">{member.stageName}</span>
+                              <span className="project-voice-approval-account">
+                                {member.username ? `@${member.username}` : 'Chưa liên kết tài khoản'}
+                              </span>
+                              <small>
+                                {recordingApproved
+                                  ? 'Đã duyệt bản ghi voice'
+                                  : manuallyApproved
+                                    ? 'Admin đã duyệt'
+                                    : 'Chưa duyệt'}
+                              </small>
+                            </label>
+                            {canRevokeVoiceApproval && approvalExists && (
+                              <button
+                                type="button"
+                                className="project-voice-revoke-button"
+                                disabled={busy || revokingArtistId === member.id}
+                                onClick={() => setRevokeTarget(member)}
+                              >
+                                <RotateCcw size={13} />
+                                Gỡ duyệt
+                              </button>
+                            )}
+                          </div>
                         )
                       })}
                     </div>
                   ) : (
                     <span className="field-hint">Chọn thành viên tham gia PJ để đánh dấu duyệt.</span>
+                  )}
+                  {revokeTarget && (
+                    <div className="project-voice-revoke-confirm" role="group" aria-label="Xác nhận gỡ duyệt voice">
+                      <p>
+                        Gỡ duyệt voice của <strong>{revokeTarget.stageName}</strong> và cho phép thu, gửi lại?
+                        Lịch sử bản ghi cũ vẫn được giữ.
+                      </p>
+                      <div>
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          disabled={revokingArtistId !== null}
+                          onClick={() => setRevokeTarget(null)}
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          className="button button-danger"
+                          disabled={revokingArtistId !== null}
+                          onClick={() => void confirmVoiceRevocation()}
+                        >
+                          {revokingArtistId === revokeTarget.id ? 'Đang gỡ…' : 'Gỡ duyệt & yêu cầu thu lại'}
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </section>
               )

@@ -124,6 +124,15 @@ export async function rejectRecording(submissionId: string, reason: string): Pro
   if (error) throw error
 }
 
+export async function revokeProjectVoiceApproval(projectId: string, artistId: string): Promise<void> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { error } = await supabase.rpc('revoke_project_voice_approval', {
+    p_artist_id: artistId,
+    p_project_id: projectId,
+  })
+  if (error) throw error
+}
+
 export async function getRecordingStatistics(): Promise<Record<string, number>> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { data, error } = await supabase.rpc('recording_statistics')

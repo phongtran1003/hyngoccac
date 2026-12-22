@@ -8,7 +8,11 @@ vi.mock('../../../services/auth.service', () => ({
   getAuthenticatedSupabaseClient: vi.fn(async () => ({ rpc: rpcMock })),
 }))
 
-import { cancelRecordingRequest, listVoiceSubmissions } from './recording.service'
+import {
+  cancelRecordingRequest,
+  listVoiceSubmissions,
+  revokeProjectVoiceApproval,
+} from './recording.service'
 
 describe('recording request cancellation', () => {
   beforeEach(() => {
@@ -28,6 +32,16 @@ describe('recording request cancellation', () => {
     rpcMock.mockResolvedValue({ error: new Error('This request is already approved.') })
 
     await expect(cancelRecordingRequest('assignment-1')).rejects.toThrow('already approved')
+  })
+
+  it('revokes an artist voice approval for a project through the protected RPC', async () => {
+    rpcMock.mockResolvedValue({ error: null })
+
+    await expect(revokeProjectVoiceApproval('project-1', 'artist-1')).resolves.toBeUndefined()
+    expect(rpcMock).toHaveBeenCalledWith('revoke_project_voice_approval', {
+      p_artist_id: 'artist-1',
+      p_project_id: 'project-1',
+    })
   })
 
   it('maps manual project approvals without requiring an audio submission', async () => {
