@@ -9,6 +9,24 @@ import type {
 import { getAuthenticatedSupabaseClient } from '../../../services/auth.service'
 import { getAvatarDisplayUrl, resolveAvatarUrls } from '../../../services/avatar-storage.service'
 
+export interface VoteSongInput {
+  monthId: string
+  title: string
+  originalTitle: string
+  coverUrl: string
+  songUrl: string
+  originalArtist: string
+  voteDate: string
+  status: VoteSongStatus
+  notes: string
+  artistIds: string[]
+}
+
+export interface CreatedVoteSong {
+  id: string
+  status: VoteSongStatus
+}
+
 export async function listVoteStatistics(): Promise<VoteMonth[]> {
   const supabase = await getAuthenticatedSupabaseClient()
   const [{ data, error }, { data: voterData, error: voterError }] = await Promise.all([
@@ -107,18 +125,7 @@ export async function deleteVoteMonth(id: string, confirmDeleteSongs: boolean): 
   if (error) throw error
 }
 
-export async function createVoteSong(input: {
-  monthId: string
-  title: string
-  originalTitle: string
-  coverUrl: string
-  songUrl: string
-  originalArtist: string
-  voteDate: string
-  status: VoteSongStatus
-  notes: string
-  artistIds: string[]
-}): Promise<string> {
+export async function createVoteSong(input: VoteSongInput): Promise<string> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { data, error } = await supabase.rpc('create_vote_song_with_artists', {
     p_month_id: input.monthId,
@@ -136,18 +143,43 @@ export async function createVoteSong(input: {
   return getVoteSongId(data)
 }
 
-export async function updateVoteSong(id: string, input: {
+export async function createVoteSongsBatch(input: {
   monthId: string
-  title: string
-  originalTitle: string
-  coverUrl: string
-  songUrl: string
-  originalArtist: string
-  voteDate: string
-  status: VoteSongStatus
-  notes: string
-  artistIds: string[]
-}): Promise<string> {
+  songs: Omit<VoteSongInput, 'monthId'>[]
+}): Promise<CreatedVoteSong[]> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { data, error } = await supabase.rpc('create_vote_songs_batch', {
+    p_month_id: input.monthId,
+    p_songs: input.songs.map((song) => ({
+      title: song.title,
+      original_title: song.originalTitle,
+      cover_url: song.coverUrl,
+      song_url: song.songUrl,
+      original_artist: song.originalArtist,
+      vote_date: song.voteDate ? new Date(`${song.voteDate}T12:00:00`).toISOString() : null,
+      status: song.status,
+      notes: song.notes,
+      artist_ids: song.artistIds,
+    })),
+  })
+  if (error) throw error
+  if (!Array.isArray(data)) throw new Error('Vote service returned an invalid batch result.')
+  return data.map((row) => {
+    if (
+      typeof row !== 'object'
+      || row === null
+      || !('id' in row)
+      || typeof row.id !== 'string'
+      || !('status' in row)
+      || !isVoteSongStatus(row.status)
+    ) {
+      throw new Error('Vote service returned an invalid song in the batch result.')
+    }
+    return { id: row.id, status: row.status }
+  })
+}
+
+export async function updateVoteSong(id: string, input: VoteSongInput): Promise<string> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { data, error } = await supabase.rpc('update_vote_song_with_artists', {
     p_id: id,
@@ -204,6 +236,10 @@ function getVoteSongId(data: unknown): string {
     throw new Error('Vote service returned an invalid song identifier.')
   }
   return data.id
+}
+
+function isVoteSongStatus(value: unknown): value is VoteSongStatus {
+  return value === 'planning' || value === 'voting' || value === 'completed' || value === 'cancelled'
 }
 
 function mapMonth(row: unknown): VoteMonth {

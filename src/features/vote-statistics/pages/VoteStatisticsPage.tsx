@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { CalendarDays, ChevronRight, Music2, Pencil, Plus, Search, Share2, Trash2, Users, Vote } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronRight, Music2, Pencil, Plus, Search, Share2, Trash2, Users, Vote } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -25,6 +25,7 @@ import {
   addVoteSongArtists,
   createVoteMonth,
   createVoteSong,
+  createVoteSongsBatch,
   deleteVoteMonth,
   deleteVoteSong,
   listVoteStatistics,
@@ -32,6 +33,7 @@ import {
   updateVoteMonth,
   updateVoteSong,
   updateVoteSongArtist,
+  type VoteSongInput,
 } from '../services/vote-statistics.service'
 
 interface MonthCardData {
@@ -242,6 +244,48 @@ function VoteStatisticsPage() {
     },
     onError: (mutationError) => toast.error(
       mutationError instanceof Error ? mutationError.message : 'Không thể lưu bài hát.',
+    ),
+  })
+
+  const batchSongMutation = useMutation({
+    mutationFn: async (input: {
+      monthId: string
+      songs: Omit<VoteSongInput, 'monthId'>[]
+    }) => {
+      const songs = await createVoteSongsBatch(input)
+      const publishedSongs = songs.filter((song) => song.status === 'voting')
+      const notificationResults: PromiseSettledResult<Awaited<ReturnType<typeof publishVoteNotification>>>[] = []
+      for (let index = 0; index < publishedSongs.length; index += 5) {
+        notificationResults.push(...await Promise.allSettled(
+          publishedSongs.slice(index, index + 5).map((song) => publishVoteNotification(song.id)),
+        ))
+      }
+      const fulfilledResults = notificationResults.flatMap((result) =>
+        result.status === 'fulfilled' ? [result.value] : [])
+      return {
+        createdCount: songs.length,
+        notificationFailures: notificationResults.filter((result) => result.status === 'rejected').length,
+        skippedNotifications: fulfilledResults.filter((result) => result.skipped).length,
+        pushFailures: fulfilledResults.reduce((total, result) => total + result.pushFailed, 0),
+        pushError: fulfilledResults.find((result) => result.pushError)?.pushError,
+      }
+    },
+    onSuccess: async (result) => {
+      await invalidate()
+      setSongForm(null)
+      toast.success(`Đã thêm ${result.createdCount} bài hát.`)
+      if (result.notificationFailures) {
+        toast.error(`Đã thêm bài hát nhưng chưa gửi được thông báo cho ${result.notificationFailures} bài.`)
+      } else if (result.skippedNotifications) {
+        toast.error(`${result.skippedNotifications} bài chưa gửi thông báo vì kỳ bình chọn chưa mở.`)
+      } else if (result.pushError) {
+        toast.error(`Đã lưu thông báo trong ứng dụng nhưng không gửi được push: ${result.pushError}`)
+      } else if (result.pushFailures) {
+        toast.error(`Đã lưu thông báo trong ứng dụng nhưng ${result.pushFailures} thiết bị không nhận được push.`)
+      }
+    },
+    onError: (mutationError) => toast.error(
+      mutationError instanceof Error ? mutationError.message : 'Không thể thêm các bài hát.',
     ),
   })
 
@@ -466,18 +510,22 @@ function VoteStatisticsPage() {
         />
       )}
 
-      {songForm && (
+      {songForm && (songForm.song ? (
         <SongFormModal
           month={songForm.month}
           song={songForm.song}
           busy={songMutation.isPending}
           onClose={() => setSongForm(null)}
-          onSave={(input) => songMutation.mutate({
-            ...input,
-            id: songForm.song?.id,
-          })}
+          onSave={(input) => songMutation.mutate({ ...input, id: songForm.song?.id })}
         />
-      )}
+      ) : (
+        <BulkSongFormModal
+          month={songForm.month}
+          busy={batchSongMutation.isPending}
+          onClose={() => setSongForm(null)}
+          onSave={(songs) => batchSongMutation.mutate({ monthId: songForm.month.id, songs })}
+        />
+      ))}
 
       {deletingSong && (
         <ConfirmDialog
@@ -1103,6 +1151,306 @@ function MonthFormModal({
           </button>
           <button type="submit" className="button button-primary" disabled={busy}>
             {busy ? 'Đang lưu…' : month ? 'Lưu thay đổi' : 'Tạo tháng'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+interface SongDraft extends Omit<VoteSongInput, 'monthId'> {
+  draftId: string
+  artistSearch: string
+}
+
+function createEmptySongDraft(): SongDraft {
+  return {
+    draftId: crypto.randomUUID(),
+    title: '',
+    originalTitle: '',
+    coverUrl: '',
+    songUrl: '',
+    originalArtist: '',
+    voteDate: format(new Date(), 'yyyy-MM-dd'),
+    status: 'voting',
+    notes: '',
+    artistIds: [],
+    artistSearch: '',
+  }
+}
+
+function BulkSongFormModal({
+  month,
+  busy,
+  onClose,
+  onSave,
+}: {
+  month: VoteMonth
+  busy: boolean
+  onClose: () => void
+  onSave: (songs: Omit<VoteSongInput, 'monthId'>[]) => void
+}) {
+  const [initialDraft] = useState<SongDraft>(createEmptySongDraft)
+  const [drafts, setDrafts] = useState<SongDraft[]>(() => [initialDraft])
+  const [expandedDraftIds, setExpandedDraftIds] = useState<string[]>([initialDraft.draftId])
+  const { data: artists = [], isLoading: artistsLoading, isError: artistsError } = useQuery({
+    queryKey: ['artists'],
+    queryFn: listArtists,
+  })
+
+  const updateDraft = (draftId: string, changes: Partial<SongDraft>) => {
+    setDrafts((current) => current.map((draft) =>
+      draft.draftId === draftId ? { ...draft, ...changes } : draft))
+  }
+
+  const addDraft = () => {
+    if (drafts.length >= 50) return
+    const newDraft = createEmptySongDraft()
+    setDrafts((current) => [...current, newDraft])
+    setExpandedDraftIds([newDraft.draftId])
+  }
+
+  const removeDraft = (draftId: string) => {
+    if (drafts.length <= 1) return
+    const remaining = drafts.filter((draft) => draft.draftId !== draftId)
+    setDrafts(remaining)
+    setExpandedDraftIds((current) => {
+      const stillExpanded = current.filter((id) => id !== draftId)
+      return stillExpanded.length ? stillExpanded : [remaining[0].draftId]
+    })
+  }
+
+  const toggleDraft = (draftId: string) => {
+    setExpandedDraftIds((current) => current.includes(draftId)
+      ? current.filter((id) => id !== draftId)
+      : [...current, draftId])
+  }
+
+  return (
+    <Modal
+      title="Thêm nhiều bài hát"
+      description={`Thêm bài hát vào ${formatMonth(month.month, month.year)}.`}
+      onClose={onClose}
+      size="lg"
+      className="vote-song-modal"
+    >
+      <form
+        className="modal-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const songs = drafts.map((draft) => ({
+            title: draft.title,
+            originalTitle: draft.originalTitle,
+            coverUrl: draft.coverUrl,
+            songUrl: draft.songUrl,
+            originalArtist: draft.originalArtist,
+            voteDate: draft.voteDate,
+            status: draft.status,
+            notes: draft.notes,
+            artistIds: draft.artistIds,
+          }))
+          if (songs.some((draft) => !draft.title.trim())) {
+            toast.error('Vui lòng nhập tên cho tất cả bài hát.')
+            return
+          }
+          onSave(songs.map((draft) => ({ ...draft, title: draft.title.trim() })))
+        }}
+      >
+        <p className="field-hint">
+          Điền thông tin riêng cho từng bài. Có thể thêm tối đa 50 bài trong một lần lưu.
+        </p>
+        <div className="vote-song-batch-list">
+          {drafts.map((draft, index) => {
+            const searchTerm = draft.artistSearch.trim().toLowerCase()
+            const visibleArtists = artists.filter((artist) =>
+              `${artist.stageName} ${artist.facebookName ?? ''}`.toLowerCase().includes(searchTerm),
+            )
+            const expanded = expandedDraftIds.includes(draft.draftId)
+            const fieldsId = `vote-song-fields-${draft.draftId}`
+            return (
+              <section className="vote-song-batch-card" key={draft.draftId}>
+                <div className="vote-song-batch-heading">
+                  <button
+                    type="button"
+                    className={`vote-song-batch-toggle${expanded ? ' is-expanded' : ''}`}
+                    aria-expanded={expanded}
+                    aria-controls={fieldsId}
+                    onClick={() => toggleDraft(draft.draftId)}
+                  >
+                    <ChevronDown size={17} />
+                    <span>
+                      <strong>Bài {index + 1}</strong>
+                      <small>{draft.title.trim() || 'Chưa nhập tên bài hát'}</small>
+                    </span>
+                  </button>
+                  {drafts.length > 1 && (
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      aria-label={`Xóa bài ${index + 1} khỏi danh sách`}
+                      onClick={() => removeDraft(draft.draftId)}
+                      disabled={busy}
+                    >
+                      <Trash2 size={15} /> Xóa bài
+                    </button>
+                  )}
+                </div>
+
+                <div className="vote-song-batch-fields" id={fieldsId} hidden={!expanded}>
+                <div className="form-grid-two">
+                  <label className="form-field">
+                    <span>Tên bài hát</span>
+                    <input
+                      className="field-control"
+                      value={draft.title}
+                      onChange={(event) => updateDraft(draft.draftId, { title: event.target.value })}
+                      required
+                      maxLength={200}
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Tên gốc (không bắt buộc)</span>
+                    <input
+                      className="field-control"
+                      value={draft.originalTitle}
+                      onChange={(event) => updateDraft(draft.draftId, { originalTitle: event.target.value })}
+                      maxLength={200}
+                    />
+                  </label>
+                </div>
+
+                <div className="form-grid-two">
+                  <label className="form-field">
+                    <span>Nghệ sĩ gốc (không bắt buộc)</span>
+                    <input
+                      className="field-control"
+                      value={draft.originalArtist}
+                      onChange={(event) => updateDraft(draft.draftId, { originalArtist: event.target.value })}
+                      maxLength={200}
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Ngày bình chọn</span>
+                    <input
+                      className="field-control"
+                      type="date"
+                      value={draft.voteDate}
+                      onChange={(event) => updateDraft(draft.draftId, { voteDate: event.target.value })}
+                    />
+                  </label>
+                </div>
+
+                <div className="form-grid-two">
+                  <label className="form-field">
+                    <span>Đường dẫn ảnh bìa (không bắt buộc)</span>
+                    <input
+                      className="field-control"
+                      type="url"
+                      value={draft.coverUrl}
+                      onChange={(event) => updateDraft(draft.draftId, { coverUrl: event.target.value })}
+                    />
+                  </label>
+                  <label className="form-field">
+                    <span>Đường dẫn bài hát (không bắt buộc)</span>
+                    <input
+                      className="field-control"
+                      type="url"
+                      value={draft.songUrl}
+                      onChange={(event) => updateDraft(draft.draftId, { songUrl: event.target.value })}
+                    />
+                  </label>
+                </div>
+
+                <label className="form-field">
+                  <span>Trạng thái</span>
+                  <select
+                    className="field-control"
+                    value={draft.status}
+                    onChange={(event) => updateDraft(draft.draftId, { status: event.target.value as VoteSongStatus })}
+                  >
+                    <option value="planning">Đang lên kế hoạch</option>
+                    <option value="voting">Đang bình chọn</option>
+                    <option value="completed">Đã hoàn thành</option>
+                    <option value="cancelled">Đã hủy</option>
+                  </select>
+                </label>
+
+                <div className="form-field">
+                  <span className="form-label">Nghệ sĩ tham gia</span>
+                  <label className="toolbar-search vote-artist-picker-search">
+                    <Search size={17} />
+                    <input
+                      value={draft.artistSearch}
+                      onChange={(event) => updateDraft(draft.draftId, { artistSearch: event.target.value })}
+                      placeholder="Tìm nghệ sĩ theo nghệ danh hoặc tên Facebook"
+                    />
+                  </label>
+                  {artistsLoading ? (
+                    <div className="vote-state">Đang tải danh sách nghệ sĩ…</div>
+                  ) : artistsError ? (
+                    <div className="vote-state is-error">Không thể tải danh sách nghệ sĩ.</div>
+                  ) : (
+                    <div className="vote-artist-picker">
+                      {visibleArtists.map((artist) => (
+                        <label className="vote-artist-picker-row" key={artist.id}>
+                          <input
+                            type="checkbox"
+                            checked={draft.artistIds.includes(artist.id)}
+                            onChange={(event) => updateDraft(draft.draftId, {
+                              artistIds: event.target.checked
+                                ? [...draft.artistIds, artist.id]
+                                : draft.artistIds.filter((id) => id !== artist.id),
+                            })}
+                          />
+                          <Avatar name={artist.stageName} src={artist.avatarUrl ?? undefined} size="sm" />
+                          <span>
+                            <strong>{artist.stageName}</strong>
+                            <small>{artist.status === 'active' ? 'Đang hoạt động' : 'Không hoạt động'}</small>
+                          </span>
+                          <p>{artist.facebookName || 'Chưa cập nhật tên Facebook'}</p>
+                        </label>
+                      ))}
+                      {!visibleArtists.length && (
+                        <div className="vote-state">
+                          {artists.length ? 'Không tìm thấy nghệ sĩ phù hợp.' : 'Chưa có nghệ sĩ nào.'}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <label className="form-field">
+                  <span>Ghi chú (không bắt buộc)</span>
+                  <textarea
+                    className="field-control"
+                    value={draft.notes}
+                    onChange={(event) => updateDraft(draft.draftId, { notes: event.target.value })}
+                    maxLength={1000}
+                  />
+                </label>
+                </div>
+              </section>
+            )
+          })}
+        </div>
+
+        <div className="vote-song-batch-actions">
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={addDraft}
+            disabled={busy || drafts.length >= 50}
+          >
+            <Plus size={16} /> Thêm bài nữa
+          </button>
+        </div>
+
+        <div className="modal-actions">
+          <button type="button" className="button button-outline" onClick={onClose} disabled={busy}>
+            Hủy
+          </button>
+          <button type="submit" className="button button-primary" disabled={busy}>
+            {busy ? 'Đang lưu…' : `Tạo ${drafts.length} bài hát`}
           </button>
         </div>
       </form>

@@ -11,7 +11,7 @@ vi.mock('../../../services/avatar-storage.service', () => ({
   resolveAvatarUrls: vi.fn(async () => new Map()),
 }))
 
-import { createVoteSong, listVoteStatistics } from './vote-statistics.service'
+import { createVoteSong, createVoteSongsBatch, listVoteStatistics } from './vote-statistics.service'
 
 describe('vote statistics service', () => {
   beforeEach(() => {
@@ -112,5 +112,74 @@ describe('vote statistics service', () => {
       p_title: 'New song',
       p_status: 'voting',
     }))
+  })
+
+  it('creates multiple vote songs in one atomic RPC and returns their statuses', async () => {
+    rpcMock.mockResolvedValue({
+      data: [
+        { id: 'song-1', status: 'voting' },
+        { id: 'song-2', status: 'planning' },
+      ],
+      error: null,
+    })
+
+    await expect(createVoteSongsBatch({
+      monthId: 'month-1',
+      songs: [
+        {
+          title: 'First song',
+          originalTitle: '',
+          coverUrl: '',
+          songUrl: '',
+          originalArtist: '',
+          voteDate: '',
+          status: 'voting',
+          notes: '',
+          artistIds: ['artist-1'],
+        },
+        {
+          title: 'Second song',
+          originalTitle: '',
+          coverUrl: '',
+          songUrl: '',
+          originalArtist: '',
+          voteDate: '',
+          status: 'planning',
+          notes: '',
+          artistIds: [],
+        },
+      ],
+    })).resolves.toEqual([
+      { id: 'song-1', status: 'voting' },
+      { id: 'song-2', status: 'planning' },
+    ])
+
+    expect(rpcMock).toHaveBeenCalledWith('create_vote_songs_batch', {
+      p_month_id: 'month-1',
+      p_songs: [
+        {
+          title: 'First song',
+          original_title: '',
+          cover_url: '',
+          song_url: '',
+          original_artist: '',
+          vote_date: null,
+          status: 'voting',
+          notes: '',
+          artist_ids: ['artist-1'],
+        },
+        {
+          title: 'Second song',
+          original_title: '',
+          cover_url: '',
+          song_url: '',
+          original_artist: '',
+          vote_date: null,
+          status: 'planning',
+          notes: '',
+          artist_ids: [],
+        },
+      ],
+    })
   })
 })
