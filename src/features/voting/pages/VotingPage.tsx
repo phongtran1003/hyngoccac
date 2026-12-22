@@ -1,18 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { AlertCircle, CalendarDays, Check, Clock3, History, LockKeyhole, Music2, Share2, Undo2 } from 'lucide-react'
+import { AlertCircle, CalendarDays, Check, Clock3, History, LockKeyhole, Music2, Share2, Undo2, UsersRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import Avatar from '../../../components/shared/Avatar'
 import ConfirmDialog from '../../../components/shared/ConfirmDialog'
+import Modal from '../../../components/shared/Modal'
 import { useAuth } from '../../../dashboard/useAuth'
 import {
   hasLinkedArtistForVoting,
+  listPublicVoteArtists,
   listMyVoteHistory,
   listPublicVotes,
   submitVote,
   withdrawVote,
+  type PublicVoteArtist,
   type PublicVoteMonth,
   type PublicVoteSong,
 } from '../services/voting.service'
@@ -29,6 +33,7 @@ function VotingPage() {
     type: 'vote' | 'withdraw'
   } | null>(null)
   const [showHistory, setShowHistory] = useState(false)
+  const [voterListSong, setVoterListSong] = useState<PublicVoteSong | null>(null)
 
   const currentUserId = user?.id
   const artistLinkQuery = useQuery({
@@ -178,6 +183,7 @@ function VotingPage() {
                 highlightedSongId={songId}
                 onVote={(song) => setPendingAction({ song, type: 'vote' })}
                 onWithdraw={(song) => setPendingAction({ song, type: 'withdraw' })}
+                onShowVoters={setVoterListSong}
               />
             ) : (
               <div className="voting-empty"><CalendarDays size={34} /><h2>Chưa có tháng bình chọn</h2><p>Hãy quay lại sau khi Ban Quản lý mở kỳ bình chọn.</p></div>
@@ -203,16 +209,20 @@ function VotingPage() {
           })}
         />
       )}
+      {voterListSong && (
+        <VoteArtistsModal song={voterListSong} onClose={() => setVoterListSong(null)} />
+      )}
     </main>
   )
 }
 
-function MonthVoting({ month, canSubmitVote, highlightedSongId, onVote, onWithdraw }: {
+function MonthVoting({ month, canSubmitVote, highlightedSongId, onVote, onWithdraw, onShowVoters }: {
   month: PublicVoteMonth
   canSubmitVote: boolean
   highlightedSongId?: string
   onVote: (song: PublicVoteSong) => void
   onWithdraw: (song: PublicVoteSong) => void
+  onShowVoters: (song: PublicVoteSong) => void
 }) {
   const canVote = isMonthSelectable(month)
   const totalVotes = month.songs.reduce((sum, song) => sum + song.voteCount, 0)
@@ -242,55 +252,64 @@ function MonthVoting({ month, canSubmitVote, highlightedSongId, onVote, onWithdr
               {votingSongs.map((song) => {
                 const percentage = totalVotes > 0 ? Math.round((song.voteCount / totalVotes) * 100) : 0
                 return (
-                  <button
-                    type="button"
+                  <article
                     key={song.id}
-                    aria-label={song.currentUserVoted
-                      ? `Rút phiếu cho ${song.title}`
-                      : `Bình chọn cho ${song.title}`}
                     className={[
                       'voting-poll-option',
                       highlightedSongId === song.id ? 'is-highlighted' : '',
                       song.currentUserVoted ? 'is-selected' : '',
                     ].filter(Boolean).join(' ')}
-                    disabled={!canVote || (!song.currentUserVoted && !canSubmitVote)}
-                    onClick={() => song.currentUserVoted ? onWithdraw(song) : onVote(song)}
                   >
-                    <span className="voting-poll-cover">
-                      {song.coverUrl
-                        ? <img src={song.coverUrl} alt="" />
-                        : <Music2 size={18} />}
-                    </span>
-                    <span className="voting-poll-option-copy">
-                      <strong>{song.title}</strong>
-                      <small>
-                        {song.currentUserVoted
-                          ? song.currentUserVoteSource === 'manager'
-                            ? 'Đã được quản lý ghi nhận · nhấn để rút phiếu'
-                            : 'Đã bình chọn · nhấn để rút phiếu'
-                          : song.originalArtist ?? 'Chọn để bình chọn'}
-                      </small>
-                      {song.participatingArtists.length > 0 && (
-                        <small className="voting-poll-artists">
-                          Nghệ sĩ: {song.participatingArtists.map((artist) => artist.stageName).join(', ')}
-                        </small>
-                      )}
-                    </span>
-                    {month.showPublicResults && (
-                      <span className="voting-poll-result">
-                        <strong>{percentage}%</strong>
-                        <small>{song.voteCount} lượt</small>
+                    <button
+                      type="button"
+                      className="voting-poll-option-details"
+                      aria-label={`Xem nghệ sĩ đã vote cho ${song.title}`}
+                      onClick={() => onShowVoters(song)}
+                    >
+                      <span className="voting-poll-cover">
+                        {song.coverUrl
+                          ? <img src={song.coverUrl} alt="" />
+                          : <Music2 size={18} />}
                       </span>
-                    )}
-                    {song.currentUserVoted
-                      ? <Undo2 className="voting-poll-check" size={18} />
-                      : <span className="voting-poll-radio" />}
+                      <span className="voting-poll-option-copy">
+                        <strong>{song.title}</strong>
+                        <small>{song.originalArtist ?? (song.currentUserVoted ? 'Bạn đã bình chọn' : 'Chọn nút bên phải để bình chọn')}</small>
+                        {song.participatingArtists.length > 0 && (
+                          <small className="voting-poll-artists">
+                            Nghệ sĩ: {song.participatingArtists.map((artist) => artist.stageName).join(', ')}
+                          </small>
+                        )}
+                        <small className="voting-poll-voters-hint">
+                          <UsersRound size={12} /> Nhấn để xem ai đã vote
+                        </small>
+                      </span>
+                      {month.showPublicResults && (
+                        <span className="voting-poll-result">
+                          <strong>{percentage}%</strong>
+                          <small>{song.voteCount} lượt</small>
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="voting-poll-vote-action"
+                      aria-label={song.currentUserVoted
+                        ? `Rút phiếu cho ${song.title}`
+                        : `Bình chọn cho ${song.title}`}
+                      title={song.currentUserVoted ? 'Rút phiếu' : 'Bình chọn'}
+                      disabled={!canVote || (!song.currentUserVoted && !canSubmitVote)}
+                      onClick={() => song.currentUserVoted ? onWithdraw(song) : onVote(song)}
+                    >
+                      {song.currentUserVoted
+                        ? <Undo2 className="voting-poll-check" size={18} />
+                        : <span className="voting-poll-radio" />}
+                    </button>
                     {month.showPublicResults && (
                       <span className="voting-poll-progress" aria-hidden="true">
                         <span style={{ width: `${percentage}%` }} />
                       </span>
                     )}
-                  </button>
+                  </article>
                 )
               })}
             </div>
@@ -311,6 +330,49 @@ function MonthVoting({ month, canSubmitVote, highlightedSongId, onVote, onWithdr
         )}
       </section>
     </>
+  )
+}
+
+function VoteArtistsModal({ song, onClose }: { song: PublicVoteSong; onClose: () => void }) {
+  const artistsQuery = useQuery({
+    queryKey: ['public-vote-artists', song.id],
+    queryFn: () => listPublicVoteArtists(song.id),
+  })
+
+  return (
+    <Modal
+      title="Nghệ sĩ đã vote"
+      description={song.title}
+      onClose={onClose}
+      className="voting-voters-modal"
+    >
+      {artistsQuery.isLoading ? (
+        <div className="voting-loading"><span className="spinner" />Đang tải danh sách nghệ sĩ…</div>
+      ) : artistsQuery.isError ? (
+        <div className="voting-empty voting-error" role="alert">Không thể tải danh sách nghệ sĩ đã vote.</div>
+      ) : artistsQuery.data?.length ? (
+        <div className="voting-voters-list">
+          <p>{artistsQuery.data.length} nghệ sĩ đã vote cho bài này</p>
+          {artistsQuery.data.map((artist) => <VoteArtistRow key={artist.id} artist={artist} />)}
+        </div>
+      ) : (
+        <div className="voting-empty"><UsersRound size={32} /><p>Chưa có nghệ sĩ nào vote cho bài này.</p></div>
+      )}
+    </Modal>
+  )
+}
+
+function VoteArtistRow({ artist }: { artist: PublicVoteArtist }) {
+  return (
+    <div className="voting-voter-row">
+      <Avatar
+        name={artist.stageName}
+        src={artist.avatarUrl ?? undefined}
+        size="sm"
+        className="voting-voter-avatar"
+      />
+      <strong>{artist.stageName}</strong>
+    </div>
   )
 }
 

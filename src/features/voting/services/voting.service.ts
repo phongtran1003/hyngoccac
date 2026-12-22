@@ -1,4 +1,5 @@
 import { getAuthenticatedSupabaseClient } from '../../../services/auth.service'
+import { getAvatarDisplayUrl, resolveAvatarUrls } from '../../../services/avatar-storage.service'
 
 export interface PublicVoteSong {
   id: string
@@ -41,6 +42,12 @@ export interface VoteHistoryItem {
   voteSource: 'account' | 'manager'
 }
 
+export interface PublicVoteArtist {
+  id: string
+  stageName: string
+  avatarUrl: string | null
+}
+
 export async function hasLinkedArtistForVoting(userId: string): Promise<boolean> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { data, error } = await supabase
@@ -59,6 +66,31 @@ export async function listPublicVotes(monthKey?: string): Promise<PublicVoteMont
   if (error) throw error
   if (!Array.isArray(data)) return []
   return data.map(mapMonth)
+}
+
+export async function listPublicVoteArtists(songId: string): Promise<PublicVoteArtist[]> {
+  const supabase = await getAuthenticatedSupabaseClient()
+  const { data, error } = await supabase.rpc('list_public_vote_artists', { p_song_id: songId })
+  if (error) throw error
+  if (!Array.isArray(data)) throw new Error('Dữ liệu nghệ sĩ bình chọn không hợp lệ.')
+  const artists = data.map((row) => {
+    if (!row || typeof row !== 'object') throw new Error('Dữ liệu nghệ sĩ bình chọn không hợp lệ.')
+    const value = row as Record<string, unknown>
+    if (typeof value.id !== 'string' || typeof value.stage_name !== 'string') {
+      throw new Error('Dữ liệu nghệ sĩ bình chọn không hợp lệ.')
+    }
+    return {
+      id: value.id,
+      stageName: value.stage_name,
+      avatarPath: typeof value.avatar_path === 'string' ? value.avatar_path : null,
+    }
+  })
+  const signedUrls = await resolveAvatarUrls(supabase, artists.map((artist) => artist.avatarPath))
+  return artists.map((artist) => ({
+    id: artist.id,
+    stageName: artist.stageName,
+    avatarUrl: getAvatarDisplayUrl(artist.avatarPath, signedUrls),
+  }))
 }
 
 export async function submitVote(songId: string): Promise<{ voteCount: number }> {

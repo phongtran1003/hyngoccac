@@ -6,7 +6,14 @@ vi.mock('../../../services/auth.service', () => ({
   getAuthenticatedSupabaseClient: vi.fn(async () => ({ rpc: rpcMock })),
 }))
 
-import { listPublicVotes } from './voting.service'
+vi.mock('../../../services/avatar-storage.service', () => ({
+  getAvatarDisplayUrl: vi.fn((reference: string | null, signedUrls: Map<string, string>) =>
+    reference ? signedUrls.get(reference) ?? reference : null),
+  resolveAvatarUrls: vi.fn(async (_supabase: unknown, references: (string | null)[]) =>
+    new Map(references.flatMap((reference) => reference ? [[reference, `signed:${reference}`] as const] : []))),
+}))
+
+import { listPublicVoteArtists, listPublicVotes } from './voting.service'
 
 describe('voting service', () => {
   beforeEach(() => {
@@ -49,5 +56,21 @@ describe('voting service', () => {
         }],
       },
     ])
+  })
+
+  it('returns artist stage names for a song without exposing account names', async () => {
+    rpcMock.mockResolvedValue({
+      data: [{ id: 'artist-1', stage_name: 'Artist One', avatar_path: 'artists/artist-1/avatar.png' }],
+      error: null,
+    })
+
+    await expect(listPublicVoteArtists('song-1')).resolves.toEqual([
+      {
+        id: 'artist-1',
+        stageName: 'Artist One',
+        avatarUrl: 'signed:artists/artist-1/avatar.png',
+      },
+    ])
+    expect(rpcMock).toHaveBeenCalledWith('list_public_vote_artists', { p_song_id: 'song-1' })
   })
 })
