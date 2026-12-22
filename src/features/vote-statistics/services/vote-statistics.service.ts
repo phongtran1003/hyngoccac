@@ -118,9 +118,9 @@ export async function createVoteSong(input: {
   status: VoteSongStatus
   notes: string
   artistIds: string[]
-}): Promise<void> {
+}): Promise<string> {
   const supabase = await getAuthenticatedSupabaseClient()
-  const { error } = await supabase.rpc('create_vote_song_with_artists', {
+  const { data, error } = await supabase.rpc('create_vote_song_with_artists', {
     p_month_id: input.monthId,
     p_title: input.title,
     p_original_title: input.originalTitle,
@@ -133,6 +133,7 @@ export async function createVoteSong(input: {
     p_artist_ids: input.artistIds,
   })
   if (error) throw error
+  return getVoteSongId(data)
 }
 
 export async function updateVoteSong(id: string, input: {
@@ -146,9 +147,9 @@ export async function updateVoteSong(id: string, input: {
   status: VoteSongStatus
   notes: string
   artistIds: string[]
-}): Promise<void> {
+}): Promise<string> {
   const supabase = await getAuthenticatedSupabaseClient()
-  const { error } = await supabase.rpc('update_vote_song_with_artists', {
+  const { data, error } = await supabase.rpc('update_vote_song_with_artists', {
     p_id: id,
     p_month_id: input.monthId,
     p_title: input.title,
@@ -162,6 +163,7 @@ export async function updateVoteSong(id: string, input: {
     p_artist_ids: input.artistIds,
   })
   if (error) throw error
+  return getVoteSongId(data)
 }
 
 export async function deleteVoteSong(id: string): Promise<void> {
@@ -195,6 +197,13 @@ export async function removeVoteSongArtist(id: string): Promise<void> {
   const supabase = await getAuthenticatedSupabaseClient()
   const { error } = await supabase.rpc('remove_vote_song_artist', { p_id: id })
   if (error) throw error
+}
+
+function getVoteSongId(data: unknown): string {
+  if (typeof data !== 'object' || data === null || !('id' in data) || typeof data.id !== 'string') {
+    throw new Error('Vote service returned an invalid song identifier.')
+  }
+  return data.id
 }
 
 function mapMonth(row: unknown): VoteMonth {

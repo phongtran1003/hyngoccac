@@ -13,6 +13,42 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+self.addEventListener('push', (event) => {
+  let payload = {}
+  try {
+    payload = event.data?.json() ?? {}
+  } catch {
+    payload = { body: event.data?.text() ?? '' }
+  }
+
+  const title = typeof payload.title === 'string' ? payload.title : 'Hy Ngọc Các'
+  const options = {
+    body: typeof payload.body === 'string' ? payload.body : '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: typeof payload.url === 'string' ? payload.url : '/' },
+  }
+  event.waitUntil(self.registration.showNotification(title, options))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const path = event.notification.data?.url
+  const targetUrl = new URL(typeof path === 'string' ? path : '/', self.location.origin).href
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
+      for (const client of clients) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          await client.navigate(targetUrl)
+          return client.focus()
+        }
+      }
+      return self.clients.openWindow(targetUrl)
+    }),
+  )
+})
+
 // Network-first for same-origin GET requests; fall back to cache when offline.
 // Cross-origin requests (Supabase API/auth) are never intercepted.
 self.addEventListener('fetch', (event) => {

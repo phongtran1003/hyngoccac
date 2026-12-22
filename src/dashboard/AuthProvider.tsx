@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { getCurrentUser, signOut as signOutService } from '../services/auth.service'
+import { disableDevicePushNotifications } from '../features/notifications/services/notification.service'
+import { isSupabaseConfigured } from '../lib/supabase/client'
 import { AuthContext } from './auth-context'
 import type { AppUser } from './types'
 
@@ -34,6 +36,14 @@ function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    if (isSupabaseConfigured()) {
+      try {
+        await disableDevicePushNotifications()
+      } catch (error) {
+        console.error('Could not fully remove the device push subscription during sign-out.', error)
+        toast.error('Không thể đồng bộ việc tắt thông báo trên thiết bị.')
+      }
+    }
     await signOutService()
     setUser(null)
   }, [])

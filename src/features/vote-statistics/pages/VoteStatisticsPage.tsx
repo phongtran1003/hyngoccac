@@ -19,6 +19,7 @@ import type {
   VoteStatisticsArtist,
 } from '../../../dashboard/types'
 import { useAuth } from '../../../dashboard/useAuth'
+import { publishVoteNotification } from '../../notifications/services/notification.service'
 import { listArtists } from '../../artists/services/artist.service'
 import {
   addVoteSongArtists,
@@ -208,11 +209,36 @@ function VoteStatisticsPage() {
       status: VoteSongStatus
       notes: string
       artistIds: string[]
-    }) => input.id ? updateVoteSong(input.id, input) : createVoteSong(input),
-    onSuccess: async () => {
+    }) => {
+      const songId = input.id
+        ? await updateVoteSong(input.id, input)
+        : await createVoteSong(input)
+      if (input.status !== 'voting') return { publication: null, notificationError: null }
+
+      try {
+        return { publication: await publishVoteNotification(songId), notificationError: null }
+      } catch (error) {
+        return {
+          publication: null,
+          notificationError: error instanceof Error ? error.message : 'Không thể gửi thông báo.',
+        }
+      }
+    },
+    onSuccess: async (result) => {
       await invalidate()
       setSongForm(null)
       toast.success('Đã lưu bài hát thành công.')
+      if (result.notificationError) {
+        toast.error(`Bài đã được lưu nhưng chưa gửi được thông báo: ${result.notificationError}`)
+      } else if (result.publication?.skipped) {
+        toast.error('Bài đã được lưu nhưng kỳ bình chọn chưa mở nên chưa gửi thông báo.')
+      } else if (result.publication?.pushError) {
+        toast.error(`Đã lưu thông báo trong ứng dụng nhưng không gửi được push: ${result.publication.pushError}`)
+      } else if (result.publication?.pushFailed) {
+        toast.error(
+          `Đã lưu thông báo trong ứng dụng nhưng ${result.publication.pushFailed} thiết bị không nhận được push.`,
+        )
+      }
     },
     onError: (mutationError) => toast.error(
       mutationError instanceof Error ? mutationError.message : 'Không thể lưu bài hát.',

@@ -11,7 +11,7 @@ vi.mock('../../../services/avatar-storage.service', () => ({
   resolveAvatarUrls: vi.fn(async () => new Map()),
 }))
 
-import { listVoteStatistics } from './vote-statistics.service'
+import { createVoteSong, listVoteStatistics } from './vote-statistics.service'
 
 describe('vote statistics service', () => {
   beforeEach(() => {
@@ -89,5 +89,28 @@ describe('vote statistics service', () => {
         }],
       },
     ])
+  })
+
+  it('returns the created vote song id for notification dispatch', async () => {
+    rpcMock.mockResolvedValue({ data: { id: 'song-1' }, error: null })
+
+    await expect(createVoteSong({
+      monthId: 'month-1',
+      title: 'New song',
+      originalTitle: '',
+      coverUrl: '',
+      songUrl: '',
+      originalArtist: '',
+      voteDate: '',
+      status: 'voting',
+      notes: '',
+      artistIds: [],
+    })).resolves.toBe('song-1')
+
+    expect(rpcMock).toHaveBeenCalledWith('create_vote_song_with_artists', expect.objectContaining({
+      p_month_id: 'month-1',
+      p_title: 'New song',
+      p_status: 'voting',
+    }))
   })
 })
